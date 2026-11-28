@@ -12,8 +12,8 @@ Download the APK from the [Releases](../../releases) page.
 ## Features
 
 - Supports Android 7.0 to Android 16 (minSdk 24, targetSdk 36).
-- Package id `it.gabrielepunk77.panel` (kept from the first version, so every new APK installs
-  over the old one).
+- Package id `gabrielepunk_77.acp` since v1.4 (`it.gabrielepunk77.panel` before): v1.4 does not install
+  over older versions, uninstall them first; later versions install over v1.4.
 - Stays signed in (session cookie kept by the WebView).
 - File uploads (profile picture, file manager, several files at once).
 - Downloads (files, backups) saved in the phone's Downloads folder with the app's session.
@@ -59,7 +59,7 @@ release with the APK attached.
 
 | Path | What it is |
 | --- | --- |
-| `src/it/gabrielepunk77/panel/MainActivity.java` | The whole app |
+| `src/gabrielepunk_77/acp/MainActivity.java` | The whole app |
 | `AndroidManifest.xml` | App declaration and permissions |
 | `res/` | Icon, colors, theme and texts (English and Italian) |
 | `build.sh` | Builds and signs the APK |
