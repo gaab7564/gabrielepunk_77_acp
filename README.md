@@ -23,6 +23,24 @@ Download the APK from the [Releases](../../releases) page.
   and the page shrinks above the keyboard.
 - Back button: the page first (a cancelable `appback` event on `window`), then the page
   history, then the app goes to the background.
+- Phone notifications, also while the app is closed (since v1.5): new messages and announcements, requests to
+  decide, decisions on your requests, and Gabrielepunk 77 coming online after a manual start or restart (not after
+  the automatic ones, like the 03:00 restart). Tapping one opens that chat or page.
+
+## Notifications
+
+They need Gabrielepunk 77 WCP v1.4 or newer. No Google services: `NotifyService` keeps one request to the WCP
+open at a time (`Feed`, `GET /api/notifications`, which the WCP holds until there is something new), signed in with
+the app's session. Android requires a small permanent notification while it runs ("Background connection", silent,
+it can be hidden in the system settings). Each kind has its own channel (Messages, Requests, Server, Account), so
+each can be turned off or made silent in Android's settings.
+
+- After signing in the app asks, once, for the notification permission (Android 13+) and to be left out of battery
+  optimization (so notifications keep coming while the phone sleeps).
+- It starts again by itself after a reboot or an update (`StartReceiver`) and is checked every 15 minutes
+  (`WatchdogJob`). Nothing is posted while the app is on screen (the page shows it).
+- Signing out stops it and removes its notifications; when the session ends elsewhere it shows "Notifications
+  paused" until you sign in again. Turning off the app's notifications in Android also stops it.
 
 ## Building
 
@@ -59,7 +77,11 @@ release with the APK attached.
 
 | Path | What it is |
 | --- | --- |
-| `src/gabrielepunk_77/acp/MainActivity.java` | The whole app |
+| `src/gabrielepunk_77/acp/MainActivity.java` | The WebView of the WCP |
+| `src/gabrielepunk_77/acp/NotifyService.java` | Notifications while the app is closed (foreground service) |
+| `src/gabrielepunk_77/acp/Feed.java` | The request to the WCP that waits for news (plain Java) |
+| `src/gabrielepunk_77/acp/StartReceiver.java` | Starts the notifications after a reboot or an update |
+| `src/gabrielepunk_77/acp/WatchdogJob.java` | Starts them again if Android ended them |
 | `AndroidManifest.xml` | App declaration and permissions |
 | `res/` | Icon, colors, theme and texts (English and Italian) |
 | `build.sh` | Builds and signs the APK |

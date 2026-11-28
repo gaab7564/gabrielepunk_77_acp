@@ -9,4 +9,42 @@
     <string name="download_failed">This file can\'t be downloaded.</string>
     <string name="storage_denied">Downloads need the storage permission on this Android version.</string>
     <string name="no_app">No app can open this link.</string>
+
+    <!-- Notifications (NotifyService) -->
+    <string name="background_why">Allow it, so notifications keep coming while the app is closed.</string>
+    <string name="channel_messages">Messages</string>
+    <string name="channel_messages_text">New messages and announcements</string>
+    <string name="channel_requests">Requests</string>
+    <string name="channel_requests_text">Requests to decide and decisions on yours</string>
+    <string name="channel_server">Server</string>
+    <string name="channel_server_text">Gabrielepunk 77 is online after a manual start or restart</string>
+    <string name="channel_account">Account</string>
+    <string name="channel_account_text">When you need to sign in again</string>
+    <string name="channel_connection">Background connection</string>
+    <string name="channel_connection_text">Permanent notification Android requires to receive notifications while the app is closed. You can hide it.</string>
+    <string name="notify_connection_title">Notifications on</string>
+    <string name="notify_connection_ok">Waiting for messages, requests and server starts</string>
+    <string name="notify_connection_retry">Can\'t reach Gabrielepunk 77 WCP, trying again</string>
+    <string name="notify_board_title">Announcements</string>
+    <string name="notify_board_line">%1$s: %2$s</string>
+    <plurals name="notify_unread">
+        <item quantity="one">%d unread message</item>
+        <item quantity="other">%d unread messages</item>
+    </plurals>
+    <string name="notify_request_title">New request</string>
+    <plurals name="notify_request_rights">
+        <item quantity="one">%1$s asks for %2$d permission</item>
+        <item quantity="other">%1$s asks for %2$d permissions</item>
+    </plurals>
+    <string name="notify_request_rename">%1$s asks to be renamed %2$s</string>
+    <string name="notify_approved_title">Request approved</string>
+    <string name="notify_rejected_title">Request rejected</string>
+    <string name="notify_decision_rights">Your request for more permissions</string>
+    <string name="notify_decision_rename">Your request for a new name</string>
+    <string name="notify_decided_by">by %1$s</string>
+    <string name="notify_server_title">Gabrielepunk 77 is online</string>
+    <string name="notify_server_text">The server has started: you can join now.</string>
+    <string name="notify_server_by">Started by %1$s: you can join now.</string>
+    <string name="notify_signed_out_title">Notifications paused</string>
+    <string name="notify_signed_out_text">Your session ended. Open the app and sign in again to get notifications.</string>
 </resources>
