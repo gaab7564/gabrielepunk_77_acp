@@ -7,13 +7,13 @@
 set -euo pipefail
 
 readonly PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly SDK_DIR="<Android SDK folder>"
+readonly SDK_DIR="${ANDROID_HOME:-${PROJECT_DIR}/../sdk}"   # Android SDK: $ANDROID_HOME or ../sdk
 readonly BUILD_TOOLS="${SDK_DIR}/build-tools/36.1.0"
 readonly ANDROID_JAR="${SDK_DIR}/platforms/android-36/android.jar"
 readonly MIN_SDK=24          # Android 7.0
 readonly TARGET_SDK=36       # Android 16
-readonly VERSION_CODE=3      # whole number, +1 for every new APK
-readonly VERSION_NAME="1.2"  # shown to people and used in the file name and the release tag
+readonly VERSION_CODE=4      # whole number, +1 for every new APK
+readonly VERSION_NAME="1.3"  # shown to people and used in the file name and the release tag
 readonly KEYSTORE="${PROJECT_DIR}/keystore/release.jks"
 readonly KEY_PASSWORD_FILE="${PROJECT_DIR}/keystore/password.txt"
 readonly KEY_ALIAS="gabrielepunk_77"

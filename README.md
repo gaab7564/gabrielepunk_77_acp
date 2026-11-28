@@ -31,7 +31,7 @@ No Gradle: `build.sh` calls the Android build tools directly
 
 Requirements:
 - Java 17 or newer with the `jdk.compiler` module.
-- Android SDK pieces in `<Android SDK folder>` (change `SDK_DIR` in `build.sh`):
+- Android SDK pieces in `$ANDROID_HOME`, or in a `sdk` folder next to this one:
   `build-tools/36.1.0` and `platforms/android-36`.
 
 ```bash
