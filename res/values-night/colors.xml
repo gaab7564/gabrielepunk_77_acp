@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark theme colors: the same tokens as the panel's style.css. -->
+<resources>
+    <color name="background">#0a0a0a</color>
+    <color name="text">#fafafa</color>
+    <color name="text_secondary">#a1a1aa</color>
+</resources>
