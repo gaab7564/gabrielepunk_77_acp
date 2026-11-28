@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Italian texts. -->
 <resources>
-    <string name="app_name">Gabrielepunk 77</string>
-    <string name="error_title">Impossibile raggiungere il pannello</string>
-    <string name="error_text">Controlla la connessione a internet. Il pannello potrebbe anche essere spento o in riavvio.</string>
+    <string name="app_name">Gabrielepunk 77 ACP</string>
+    <string name="error_title">Impossibile raggiungere Gabrielepunk 77 WCP</string>
+    <string name="error_text">Controlla la connessione a internet. Il WCP potrebbe anche essere spento o in riavvio.</string>
     <string name="retry">Riprova</string>
     <string name="download_started">Download di %1$s avviato</string>
     <string name="download_failed">Impossibile scaricare questo file.</string>

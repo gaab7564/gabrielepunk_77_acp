@@ -1,8 +1,9 @@
-# Gabrielepunk 77 — Android app
+# Gabrielepunk 77 ACP (Android Control Panel)
 
-Android app for the control panel of the **Gabrielepunk 77** Minecraft server.
+Android app for **Gabrielepunk 77 WCP**, the web control panel of the Gabrielepunk 77 Minecraft
+server (repository `gabrielepunk_77_wcp`).
 
-The app is a full-screen WebView of the panel's public address. Nothing of the panel is
+The app is a full-screen WebView of the WCP's public address. Nothing of the WCP is
 bundled: every page, script and style is loaded from the server each time, so when the
 site changes the app shows the new version without being updated.
 
@@ -11,11 +12,13 @@ Download the APK from the [Releases](../../releases) page.
 ## Features
 
 - Supports Android 7.0 to Android 16 (minSdk 24, targetSdk 36).
+- Package id `it.gabrielepunk77.panel` (kept from the first version, so every new APK installs
+  over the old one).
 - Stays signed in (session cookie kept by the WebView).
 - File uploads (profile picture, file manager, several files at once).
 - Downloads (files, backups) saved in the phone's Downloads folder with the app's session.
 - Links to other sites open in their own app (browser, mail...).
-- Error screen, in English and Italian, when the panel can't be reached.
+- Error screen, in English and Italian, when the WCP can't be reached.
 - Edge to edge: the system bars take the colors of the page (light and dark theme)
   and the page shrinks above the keyboard.
 - Back button: the page first (a cancelable `appback` event on `window`), then the page
@@ -35,7 +38,8 @@ Requirements:
 ./build.sh
 ```
 
-The APK is written to `dist/gabrielepunk_77_v<version>.apk`. The first run creates a
+The APK is written to `dist/gabrielepunk_77_acp_v<version>.apk` (up to v1.1 the name was
+`gabrielepunk_77_v<version>.apk`). The first run creates a
 signing key in `keystore/` (not in this repository): keep a backup of it, because an
 installed app can only be updated by an APK signed with the same key.
 

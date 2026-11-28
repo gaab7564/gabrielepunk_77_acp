@@ -1,10 +1,11 @@
 /*
- * Gabrielepunk 77 app: a full-screen WebView that shows the live control panel.
+ * Gabrielepunk 77 ACP (Android Control Panel): a full-screen WebView that shows the live
+ * Gabrielepunk 77 WCP (Web Control Panel).
  *
- * Nothing of the panel is bundled in the app: every page, script and style comes from the
+ * Nothing of the WCP is bundled in the app: every page, script and style comes from the
  * server each time, so when the site changes the app shows the new version on its own.
  * The app only adds what a browser tab would otherwise give: file uploads, downloads,
- * the back button, an error screen when the panel can't be reached, and system bars
+ * the back button, an error screen when the WCP can't be reached, and system bars
  * colored like the page.
  */
 package it.gabrielepunk77.panel;
@@ -54,7 +55,7 @@ import java.util.regex.Pattern;
 
 public final class MainActivity extends Activity {
 
-    /** The panel's public address. Only this host is opened inside the app. */
+    /** The WCP's public address. Only this host is opened inside the app. */
     private static final String HOST = "gabrielepunk-77-wcp.sole-fiordland.ts.net";
     private static final String HOME = "https://" + HOST + "/";
 
@@ -174,7 +175,7 @@ public final class MainActivity extends Activity {
         setContentView(root);
     }
 
-    /** Shown over the page when the panel can't be loaded. */
+    /** Shown over the page when the WCP can't be loaded. */
     private View buildErrorView() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -332,12 +333,12 @@ public final class MainActivity extends Activity {
     private void setupWebView() {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true); // language/theme choices of the panel
+        s.setDomStorageEnabled(true); // language/theme choices of the WCP
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setCacheMode(WebSettings.LOAD_DEFAULT); // the server's cache headers decide (static files: no-cache)
-        s.setUserAgentString(s.getUserAgentString() + " Gabrielepunk77App/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " Gabrielepunk77ACP");
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
@@ -359,7 +360,7 @@ public final class MainActivity extends Activity {
 
     private final class PanelClient extends WebViewClient {
 
-        /** Panel pages stay in the app; every other link opens in its own app (browser, mail...). */
+        /** WCP pages stay in the app; every other link opens in its own app (browser, mail...). */
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri uri = request.getUrl();
@@ -384,7 +385,7 @@ public final class MainActivity extends Activity {
             if (request.isForMainFrame()) showError();
         }
 
-        /** Tailscale answers 502 when the panel is stopped: show the same error screen. */
+        /** Tailscale answers 502 when the WCP is stopped: show the same error screen. */
         @Override
         public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse response) {
             if (request.isForMainFrame() && response.getStatusCode() >= 500) showError();
@@ -486,7 +487,7 @@ public final class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ downloads
 
-    /** Saves a panel download in the phone's Downloads folder, signed in with the app's session. */
+    /** Saves a WCP download in the phone's Downloads folder, signed in with the app's session. */
     private void download(String url, String agent, String disposition, String mime) {
         Uri uri = Uri.parse(url);
         if (!isPanel(uri)) { // blob:, data: or another site: nothing we can fetch safely
