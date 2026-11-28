@@ -4,5 +4,5 @@
     <color name="background">#f6f6f7</color>
     <color name="text">#18181b</color>
     <color name="text_secondary">#52525b</color>
-    <color name="icon_background">#000000</color>
+    <color name="icon_background">#020202</color>
 </resources>
