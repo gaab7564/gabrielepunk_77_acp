@@ -49,8 +49,8 @@
 
     <!-- Uploads (photo or file) and downloads (save as) -->
     <string name="upload_title">Upload</string>
-    <string name="upload_photo">Photo (gallery)</string>
-    <string name="upload_file">File (file manager)</string>
+    <string name="upload_photo">Photo</string>
+    <string name="upload_file">File</string>
     <string name="channel_downloads">Downloads</string>
     <string name="channel_downloads_text">Progress and result of the files you save</string>
     <string name="download_progress">Saving %1$s</string>
@@ -82,9 +82,8 @@
     <string name="state_stopping">Stopping…</string>
     <string name="state_unknown">Can\'t reach the WCP</string>
     <string name="state_signed_out">Sign in to the app</string>
-    <string name="widget_players">%1$d/%2$d online: %3$s</string>
     <string name="widget_no_players">Nobody is playing</string>
-    <string name="widget_server_off">The server is off</string>
+    <string name="widget_server_off">The server is off.</string>
     <string name="widget_signed_out">Open Gabrielepunk 77 ACP and sign in to use this widget.</string>
     <string name="widget_no_controls">Your account can\'t start or stop the server.</string>
     <string name="widget_no_actions">Your account has no quick actions.</string>
@@ -125,4 +124,12 @@
         <item quantity="one">File</item>
         <item quantity="other">%d files</item>
     </plurals>
+    <string name="upload_subtitle">What do you want to upload?</string>
+    <string name="upload_photo_text">Choose from the gallery</string>
+    <string name="upload_file_text">Choose from the file manager</string>
+    <string name="widget_players_label">players online</string>
+    <string name="widget_hint_unknown">Can\'t reach Gabrielepunk 77 WCP right now.</string>
+    <string name="widget_hint_starting">Players can join as soon as it has loaded.</string>
+    <string name="widget_hint_stopping">Saving the world and disconnecting players.</string>
+    <string name="widget_sign_in">Sign in</string>
 </resources>

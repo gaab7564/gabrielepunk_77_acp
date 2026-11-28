@@ -14,7 +14,6 @@ package gabrielepunk_77.acp;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -553,15 +552,7 @@ public final class MainActivity extends Activity {
             openFiles(types, multiple);
             return true;
         }
-        new AlertDialog.Builder(this, R.style.ConfirmDialog)
-                .setTitle(R.string.upload_title)
-                .setItems(new CharSequence[] {getString(R.string.upload_photo), getString(R.string.upload_file)},
-                        (dialog, which) -> {
-                            if (which == 0) openPhotos(multiple);
-                            else openFiles(types, multiple);
-                        })
-                .setOnCancelListener(dialog -> giveFiles(null))
-                .show();
+        Ui.chooseUpload(this, () -> openPhotos(multiple), () -> openFiles(types, multiple), () -> giveFiles(null));
         return true;
     }
 

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Photo or file?" asked before every upload: a bottom sheet in the WCP's style. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sheet" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:background="@drawable/w_sheet" android:orientation="vertical"
+    android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="10dp" android:paddingBottom="20dp">
+    <View android:layout_width="38dp" android:layout_height="4dp" android:layout_gravity="center_horizontal" android:background="@drawable/w_handle" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="@string/upload_title"
+        android:textColor="@color/w_text" android:textSize="19sp" android:fontFamily="sans-serif-medium" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:layout_marginBottom="16dp"
+        android:text="@string/upload_subtitle" android:textColor="@color/w_text2" android:textSize="13.5sp" />
+    <LinearLayout android:id="@+id/photo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="0dp"
+        android:background="@drawable/w_row" android:clickable="true" android:focusable="true" android:gravity="center_vertical"
+        android:orientation="horizontal" android:padding="12dp">
+        <FrameLayout android:layout_width="46dp" android:layout_height="46dp" android:background="@drawable/w_icon_box">
+            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center" android:src="@drawable/ic_w_image" android:importantForAccessibility="no" />
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/upload_photo"
+                android:textColor="@color/w_text" android:textSize="15.5sp" android:fontFamily="sans-serif-medium" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="@string/upload_photo_text"
+                android:textColor="@color/w_text2" android:textSize="13sp" />
+        </LinearLayout>
+        <ImageView android:id="@+id/photo_chevron" android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_w_chevron" android:alpha="0.45" android:importantForAccessibility="no" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/file" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+        android:background="@drawable/w_row" android:clickable="true" android:focusable="true" android:gravity="center_vertical"
+        android:orientation="horizontal" android:padding="12dp">
+        <FrameLayout android:layout_width="46dp" android:layout_height="46dp" android:background="@drawable/w_icon_box">
+            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center" android:src="@drawable/ic_w_file" android:importantForAccessibility="no" />
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/upload_file"
+                android:textColor="@color/w_text" android:textSize="15.5sp" android:fontFamily="sans-serif-medium" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="@string/upload_file_text"
+                android:textColor="@color/w_text2" android:textSize="13sp" />
+        </LinearLayout>
+        <ImageView android:id="@+id/file_chevron" android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_w_chevron" android:alpha="0.45" android:importantForAccessibility="no" />
+    </LinearLayout>
+</LinearLayout>

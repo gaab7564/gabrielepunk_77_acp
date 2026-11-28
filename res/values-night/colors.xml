@@ -4,11 +4,18 @@
     <color name="background">#0a0a0a</color>
     <color name="text">#fafafa</color>
     <color name="text_secondary">#a1a1aa</color>
-    <!-- Home screen widgets -->
-    <color name="widget_bg">#F218181b</color>
-    <color name="widget_text">#fafafa</color>
-    <color name="widget_text_secondary">#a1a1aa</color>
-    <color name="widget_button">#27272a</color>
-    <color name="widget_button_pressed">#3f3f46</color>
-    <color name="widget_on_badge">#18181b</color>
+    <!-- Widgets and dialogs: the WCP's design tokens (style.css) -->
+    <color name="w_surface">#121212</color>
+    <color name="w_surface2">#191919</color>
+    <color name="w_surface3">#232323</color>
+    <color name="w_border">#242424</color>
+    <color name="w_text">#ededed</color>
+    <color name="w_text2">#a1a1a1</color>
+    <color name="w_text3">#6b6b6b</color>
+    <color name="w_primary">#ededed</color>
+    <color name="w_on_primary">#0a0a0a</color>
+    <color name="w_green">#22c55e</color>
+    <color name="w_amber">#f59e0b</color>
+    <color name="w_red">#ef4444</color>
+    <color name="w_scrim_handle">#333333</color>
 </resources>
