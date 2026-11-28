@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive launcher icon (Android 8+): black background, server icon inside the safe zone. -->
+<!-- Adaptive launcher icon (Android 8+): the logo's own near-black background, and the logo
+     sized so its text stays inside the safe zone of every icon shape. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/icon_background" />
     <foreground>
-        <inset android:drawable="@drawable/icon_pixels" android:inset="18dp" />
+        <inset android:drawable="@drawable/icon_logo" android:inset="18dp" />
     </foreground>
 </adaptive-icon>
