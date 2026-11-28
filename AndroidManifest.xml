@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Gabrielepunk 77 ACP (Android Control Panel): one activity showing Gabrielepunk 77 WCP in a WebView, a
-     foreground service that shows its notifications while the app is closed, one that saves downloads, and four
+     foreground service that shows its notifications while the app is closed, one that saves downloads, and three
      home screen widgets.
      versionCode/versionName, minSdk and targetSdk are set by build.sh. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -85,12 +85,6 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_server_info" />
-        </receiver>
-        <receiver android:name=".StatusWidget" android:exported="false" android:label="@string/widget_status">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_status_info" />
         </receiver>
         <receiver android:name=".MessagesWidget" android:exported="false" android:label="@string/widget_messages">
             <intent-filter>

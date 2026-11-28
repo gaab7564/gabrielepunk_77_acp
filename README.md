@@ -34,15 +34,19 @@ Download the APK from the [Releases](../../releases) page.
 
 ## Home screen widgets
 
-Four widgets (long-press the home screen → Widgets → Gabrielepunk 77 ACP), drawn like the WCP (its colors, cards, state
-pills and buttons; light or dark with the phone; since v1.7):
+Three widgets (long-press the home screen → Widgets → Gabrielepunk 77 ACP), drawn like the WCP (its colors, cards,
+state pills and buttons; light or dark with the phone; since v1.7). Each can be resized from 1×1 up and changes its
+layout with its size (since v1.8; Android 12+ switches by itself while resizing, older versions use the size the
+launcher reports):
 
 - **Server** (4×2): state pill, players online, and only the actions that apply: Start when it is off, Restart and
-  Stop when it is on (they ask first, saying how many players would be disconnected).
-- **Server status** (1×1): the logo with a state dot (green online, amber starting/stopping, grey offline) and
-  the players online.
-- **Messages** (3×1): unread count and the newest unread message; tapping it opens that chat.
-- **Quick actions** (4×1): save the world, make it day, clear the weather.
+  Stop when it is on (they ask first, saying how many players would be disconnected). 2×2: the buttons show only their
+  icons; one row high (2×1 to 4×1): name, state with the players and the main action (Start or Stop); about 1×1: the
+  logo and the state pill (this replaces the former Server status widget, removed in v1.8).
+- **Messages** (3×1): sender, unread count and the newest unread message; tapping it opens that chat. Two rows or more:
+  a longer part of the message; about 1×1: the sender's initial with the count.
+- **Quick actions** (4×1): save the world, make it day, clear the weather. Narrow: icons only; two rows or more: one
+  under the other.
 
 Only the buttons the account may use are shown (the WCP says which). They follow the server live while
 notifications are on (every answer of the notifications connection updates them), and otherwise refresh when
@@ -108,7 +112,7 @@ release with the APK attached.
 | `src/gabrielepunk_77/acp/WatchdogJob.java` | Starts them again if Android ended them |
 | `src/gabrielepunk_77/acp/DownloadService.java` | Saves downloads where the user chose (foreground service) |
 | `src/gabrielepunk_77/acp/Widgets.java` | The home screen widgets: data, drawing, buttons |
-| `src/gabrielepunk_77/acp/WidgetProvider.java` and `*Widget.java` | The four widget kinds |
+| `src/gabrielepunk_77/acp/WidgetProvider.java` and `*Widget.java` | The three widget kinds |
 | `src/gabrielepunk_77/acp/PanelApi.java` | The widgets' actions on the WCP (plain Java) |
 | `src/gabrielepunk_77/acp/ConfirmActivity.java` | Asks before the widget stops or restarts the server |
 | `src/gabrielepunk_77/acp/WidgetRefreshJob.java` | Refreshes the widgets after one of their actions |

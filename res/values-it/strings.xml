@@ -61,9 +61,7 @@
 
     <!-- Widget della schermata home -->
     <string name="widget_server">Server</string>
-    <string name="widget_server_text">Stato, giocatori e avvia / ferma / riavvia</string>
-    <string name="widget_status">Stato del server</string>
-    <string name="widget_status_text">Piccolo: se è online e quanti giocatori</string>
+    <string name="widget_server_text">Stato, giocatori e avvia / ferma / riavvia; piccolo, solo lo stato</string>
     <string name="widget_messages">Messaggi</string>
     <string name="widget_messages_text">Messaggi non letti e il più recente</string>
     <string name="widget_actions">Azioni rapide</string>
