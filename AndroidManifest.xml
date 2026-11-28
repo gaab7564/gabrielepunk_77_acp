@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gabrielepunk 77 app: one activity showing the live control panel in a WebView.
+<!-- Gabrielepunk 77 ACP (Android Control Panel): one activity showing Gabrielepunk 77 WCP in a WebView.
      versionCode/versionName, minSdk and targetSdk are set by build.sh. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="it.gabrielepunk77.panel">

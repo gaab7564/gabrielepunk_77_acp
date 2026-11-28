@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds and signs the Gabrielepunk 77 Android app (a WebView of the live control panel)
+# Builds and signs Gabrielepunk 77 ACP, the Android Control Panel (a WebView of Gabrielepunk 77 WCP)
 # without Gradle: aapt2 (resources) -> javac (code) -> d8 (dex) -> zipalign -> apksigner.
-# Output: dist/gabrielepunk_77_v<VERSION_NAME>.apk. Raise VERSION_CODE and VERSION_NAME for
+# Output: dist/gabrielepunk_77_acp_v<VERSION_NAME>.apk. Raise VERSION_CODE and VERSION_NAME for
 # every new APK (release.sh publishes it). The signing key is created on the first run in
 # keystore/ and must be kept: a future update can only be installed if signed with it.
 set -euo pipefail
@@ -12,12 +12,12 @@ readonly BUILD_TOOLS="${SDK_DIR}/build-tools/36.1.0"
 readonly ANDROID_JAR="${SDK_DIR}/platforms/android-36/android.jar"
 readonly MIN_SDK=24          # Android 7.0
 readonly TARGET_SDK=36       # Android 16
-readonly VERSION_CODE=2      # whole number, +1 for every new APK
-readonly VERSION_NAME="1.1"  # shown to people and used in the file name and the release tag
+readonly VERSION_CODE=3      # whole number, +1 for every new APK
+readonly VERSION_NAME="1.2"  # shown to people and used in the file name and the release tag
 readonly KEYSTORE="${PROJECT_DIR}/keystore/release.jks"
 readonly KEY_PASSWORD_FILE="${PROJECT_DIR}/keystore/password.txt"
 readonly KEY_ALIAS="gabrielepunk_77"
-readonly OUTPUT="${PROJECT_DIR}/dist/gabrielepunk_77_v${VERSION_NAME}.apk"
+readonly OUTPUT="${PROJECT_DIR}/dist/gabrielepunk_77_acp_v${VERSION_NAME}.apk"
 
 die() { echo "Error: $*" >&2; exit 1; }
 

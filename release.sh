@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publishes the current version of the app on GitHub: builds the APK, pushes the code,
+# Publishes the current version of Gabrielepunk 77 ACP on GitHub: builds the APK, pushes the code,
 # tags the commit v<VERSION_NAME> and creates a GitHub release with the APK attached.
 # Usage: ./release.sh "What changed in this version"
 # Before running it: raise VERSION_CODE and VERSION_NAME in build.sh and commit every change.
@@ -34,7 +34,7 @@ main() {
   fi
 
   "${PROJECT_DIR}/build.sh"
-  local apk="${PROJECT_DIR}/dist/gabrielepunk_77_${tag}.apk"
+  local apk="${PROJECT_DIR}/dist/gabrielepunk_77_acp_${tag}.apk"
   [[ -f "${apk}" ]] || die "${apk} was not built"
   local sha
   sha="$(sha256sum "${apk}" | cut -d' ' -f1)"
@@ -43,7 +43,7 @@ main() {
   git push origin HEAD
   git tag -a "${tag}" -m "Version ${name} (versionCode ${code})"
   git push origin "${tag}"
-  gh release create "${tag}" "${apk}" --verify-tag --title "Gabrielepunk 77 ${tag}" \
+  gh release create "${tag}" "${apk}" --verify-tag --title "Gabrielepunk 77 ACP ${tag}" \
     --notes "${notes}
 
 Android 7.0 – 16 · versionCode ${code}

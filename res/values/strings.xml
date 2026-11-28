@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- English texts (default). -->
 <resources>
-    <string name="app_name">Gabrielepunk 77</string>
-    <string name="error_title">Can\'t reach the panel</string>
-    <string name="error_text">Check your internet connection. The panel may also be stopped or restarting.</string>
+    <string name="app_name">Gabrielepunk 77 ACP</string>
+    <string name="error_title">Can\'t reach Gabrielepunk 77 WCP</string>
+    <string name="error_text">Check your internet connection. The WCP may also be stopped or restarting.</string>
     <string name="retry">Try again</string>
     <string name="download_started">Downloading %1$s</string>
     <string name="download_failed">This file can\'t be downloaded.</string>
