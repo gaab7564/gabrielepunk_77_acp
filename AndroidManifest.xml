@@ -2,7 +2,7 @@
 <!-- Gabrielepunk 77 ACP (Android Control Panel): one activity showing Gabrielepunk 77 WCP in a WebView.
      versionCode/versionName, minSdk and targetSdk are set by build.sh. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="it.gabrielepunk77.panel">
+    package="gabrielepunk_77.acp">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Only Android 7-9 need it to save downloads in the public Downloads folder. -->

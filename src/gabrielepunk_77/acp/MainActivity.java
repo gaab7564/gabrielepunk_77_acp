@@ -8,7 +8,7 @@
  * the back button, an error screen when the WCP can't be reached, and system bars
  * colored like the page.
  */
-package it.gabrielepunk77.panel;
+package gabrielepunk_77.acp;
 
 import android.Manifest;
 import android.app.Activity;
