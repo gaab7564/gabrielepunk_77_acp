@@ -1,0 +1,6 @@
+# Signing key and its password: never published (keep a private backup instead)
+keystore/
+# Built APKs: published as GitHub release assets, not in the code
+dist/
+# Temporary build folders of build.sh
+.build.*/
