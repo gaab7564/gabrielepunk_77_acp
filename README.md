@@ -34,10 +34,11 @@ Download the APK from the [Releases](../../releases) page.
 
 ## Home screen widgets
 
-Four widgets (long-press the home screen → Widgets → Gabrielepunk 77 ACP), in the light or dark theme of the phone:
+Four widgets (long-press the home screen → Widgets → Gabrielepunk 77 ACP), drawn like the WCP (its colors, cards, state
+pills and buttons; light or dark with the phone; since v1.7):
 
-- **Server** (4×2): state, players online, and Start / Stop / Restart (Stop and Restart ask first, saying how many
-  players would be disconnected).
+- **Server** (4×2): state pill, players online, and only the actions that apply: Start when it is off, Restart and
+  Stop when it is on (they ask first, saying how many players would be disconnected).
 - **Server status** (1×1): the logo with a state dot (green online, amber starting/stopping, grey offline) and
   the players online.
 - **Messages** (3×1): unread count and the newest unread message; tapping it opens that chat.

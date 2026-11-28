@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget icon "message" (same line icon as the WCP's icons.svg#message). -->
+<!-- Line icon "message", the same as the WCP's icons.svg#message (tinted by the code where needed). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" android:strokeColor="@color/widget_text" android:strokeWidth="2"
+    <path android:pathData="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" android:strokeColor="@color/w_text" android:strokeWidth="2"
         android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" />
 </vector>

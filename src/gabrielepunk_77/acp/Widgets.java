@@ -21,7 +21,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -53,10 +52,6 @@ final class Widgets {
     private static final int[] REFRESH_JOBS = {20, 21, 22};
     private static final long[] REFRESH_AFTER_MS = {4_000, 15_000, 45_000}; // after an action: see it happen
     private static final long MIN_AUTO_REFRESH_MS = 10_000;
-    private static final int GREEN = Color.rgb(34, 197, 94);
-    private static final int AMBER = Color.rgb(245, 158, 11);
-    private static final int GRAY = Color.rgb(139, 139, 148);
-    private static final int RED = Color.rgb(239, 68, 68);
     private static final int DIM = 90; // image alpha (of 255) of buttons that do not apply right now
 
     private static final AtomicBoolean refreshing = new AtomicBoolean();
@@ -287,13 +282,14 @@ final class Widgets {
         }
     }
 
-    private static int color(String state) {
+    /** The state dot's color: the WCP's green / amber / red, grey when the WCP cannot say. */
+    private static int color(Context c, String state) {
         switch (state) {
-            case "online": return GREEN;
+            case "online": return c.getColor(R.color.w_green);
             case "starting":
-            case "stopping": return AMBER;
-            case "offline": return GRAY;
-            default: return RED;
+            case "stopping": return c.getColor(R.color.w_amber);
+            case "offline": return c.getColor(R.color.w_red);
+            default: return c.getColor(R.color.w_text3);
         }
     }
 
@@ -308,38 +304,59 @@ final class Widgets {
         }
     }
 
+    /** The state pill (dot + text), as in the WCP's top bar. */
+    private static void pill(Context c, RemoteViews v, Data d, String text) {
+        v.setInt(R.id.dot, "setColorFilter", color(c, d.state));
+        v.setTextViewText(R.id.state, text);
+    }
+
     private static RemoteViews server(Context c, Data d) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_server);
-        boolean signedOut = "signed_out".equals(d.state);
-        v.setInt(R.id.dot, "setColorFilter", color(d.state));
-        v.setTextViewText(R.id.state, stateText(c, d.state));
+        boolean signedOut = "signed_out".equals(d.state), online = "online".equals(d.state), offline = "offline".equals(d.state);
+        pill(c, v, d, stateText(c, d.state));
+        v.setInt(R.id.refresh, "setColorFilter", c.getColor(R.color.w_text3));
         v.setOnClickPendingIntent(R.id.refresh, broadcast(c, ServerWidget.class, ACTION_REFRESH, null));
-        v.setOnClickPendingIntent(R.id.header, open(c, signedOut ? null : "#/dashboard"));
-        v.setOnClickPendingIntent(R.id.players, open(c, signedOut ? null : "#/dashboard"));
-        String players;
-        if (signedOut) players = c.getString(R.string.widget_signed_out);
-        else if (!d.known) players = "";
-        else if ("offline".equals(d.state)) players = c.getString(R.string.widget_server_off);
-        else if (d.names.isEmpty()) players = "online".equals(d.state) ? c.getString(R.string.widget_no_players) : "";
-        else players = c.getString(R.string.widget_players, d.online, d.max, TextUtils.join(", ", d.names));
-        boolean start = d.can.contains("server.start"), stop = d.can.contains("server.stop"), restart = d.can.contains("server.restart");
-        boolean controls = !signedOut && (start || stop || restart);
-        if (!signedOut && d.known && !controls) players = players.isEmpty() ? c.getString(R.string.widget_no_controls)
-                : players + "\n" + c.getString(R.string.widget_no_controls);
-        v.setTextViewText(R.id.players, players);
-        v.setViewVisibility(R.id.buttons, controls ? View.VISIBLE : View.GONE);
-        boolean online = "online".equals(d.state), offline = "offline".equals(d.state);
-        button(c, v, R.id.btn_start, start, offline, broadcast(c, ServerWidget.class, ACTION_RUN, "start"));
-        button(c, v, R.id.btn_stop, stop, online, confirm(c, "stop"));
-        button(c, v, R.id.btn_restart, restart, online, confirm(c, "restart"));
+        PendingIntent openApp = open(c, signedOut ? null : "#/dashboard");
+        v.setOnClickPendingIntent(R.id.header, openApp);
+        v.setOnClickPendingIntent(R.id.stats, openApp);
+        v.setOnClickPendingIntent(R.id.hint, openApp);
+        // Players when online; otherwise one sentence about what is going on.
+        String hint = signedOut ? c.getString(R.string.widget_signed_out)
+                : !d.known || "unknown".equals(d.state) ? c.getString(R.string.widget_hint_unknown)
+                : offline ? c.getString(R.string.widget_server_off)
+                : "starting".equals(d.state) ? c.getString(R.string.widget_hint_starting)
+                : "stopping".equals(d.state) ? c.getString(R.string.widget_hint_stopping) : null;
+        v.setViewVisibility(R.id.stats, hint == null ? View.VISIBLE : View.GONE);
+        if (hint == null) {
+            v.setTextViewText(R.id.count, d.max > 0 ? d.online + "/" + d.max : String.valueOf(d.online));
+            v.setTextViewText(R.id.names, d.names.isEmpty() ? c.getString(R.string.widget_no_players) : TextUtils.join(", ", d.names));
+        }
+        // Only the actions that apply now and that the account may use.
+        boolean start = offline && d.can.contains("server.start");
+        boolean restart = online && d.can.contains("server.restart");
+        boolean stop = online && d.can.contains("server.stop");
+        boolean controls = !signedOut && d.known && (d.can.contains("server.start") || d.can.contains("server.stop")
+                || d.can.contains("server.restart"));
+        if (!signedOut && d.known && !controls) hint = (hint == null ? "" : hint + "\n") + c.getString(R.string.widget_no_controls);
+        v.setViewVisibility(R.id.hint, hint == null ? View.GONE : View.VISIBLE);
+        v.setTextViewText(R.id.hint, hint == null ? "" : hint);
+        v.setViewVisibility(R.id.buttons, start || restart || stop ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.btn_start, start ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.btn_restart, restart ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.btn_stop, stop ? View.VISIBLE : View.GONE);
+        v.setInt(R.id.btn_stop_icon, "setColorFilter", c.getColor(R.color.w_red));
+        v.setTextColor(R.id.btn_stop_label, c.getColor(R.color.w_red));
+        v.setOnClickPendingIntent(R.id.btn_start, broadcast(c, ServerWidget.class, ACTION_RUN, "start"));
+        v.setOnClickPendingIntent(R.id.btn_restart, confirm(c, "restart"));
+        v.setOnClickPendingIntent(R.id.btn_stop, confirm(c, "stop"));
         return v;
     }
 
     private static RemoteViews status(Context c, Data d) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_status);
-        v.setInt(R.id.dot, "setColorFilter", color(d.state));
-        String text = "online".equals(d.state) && d.max > 0 ? d.online + "/" + d.max : stateText(c, d.state);
-        v.setTextViewText(R.id.state, text);
+        String text = "online".equals(d.state) && d.max > 0 ? d.online + "/" + d.max
+                : "signed_out".equals(d.state) ? c.getString(R.string.widget_sign_in) : stateText(c, d.state);
+        pill(c, v, d, text);
         v.setOnClickPendingIntent(android.R.id.background, open(c, "signed_out".equals(d.state) ? null : "#/dashboard"));
         return v;
     }
@@ -347,22 +364,24 @@ final class Widgets {
     private static RemoteViews messages(Context c, Data d) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_messages);
         boolean signedOut = "signed_out".equals(d.state);
-        v.setTextViewText(R.id.title, d.unread > 0 && !signedOut
-                ? c.getResources().getQuantityString(R.plurals.widget_unread, d.unread, d.unread)
-                : c.getString(R.string.widget_messages));
+        boolean news = !signedOut && d.unread > 0 && d.lastName != null;
+        String title = news ? (d.lastBoard ? c.getString(R.string.notify_board_title) : d.lastName) : c.getString(R.string.widget_messages);
         String preview;
         if (signedOut) preview = c.getString(R.string.widget_signed_out);
         else if (!d.known) preview = c.getString(R.string.state_unknown);
-        else if (d.unread > 0 && d.lastName != null) preview = (d.lastBoard ? "📣 " : "") + d.lastName + ": "
-                + NotifyService.messageText(c, d.lastText, d.lastPhotos, d.lastFiles);
+        else if (news) preview = (d.lastBoard ? d.lastName + ": " : "") + NotifyService.messageText(c, d.lastText, d.lastPhotos, d.lastFiles);
         else preview = c.getString(R.string.widget_all_read);
+        v.setTextViewText(R.id.title, title);
         v.setTextViewText(R.id.preview, preview);
-        v.setViewVisibility(R.id.badge, d.unread > 0 && !signedOut ? View.VISIBLE : View.GONE);
+        boolean initial = news && !d.lastBoard && !d.lastName.isEmpty();
+        v.setViewVisibility(R.id.initial, initial ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.icon, initial ? View.GONE : View.VISIBLE);
+        if (initial) v.setTextViewText(R.id.initial, d.lastName.substring(0, 1).toUpperCase(java.util.Locale.ROOT));
+        v.setImageViewResource(R.id.icon, !signedOut && d.known && d.unread == 0 ? R.drawable.ic_w_check : R.drawable.ic_w_message);
+        v.setViewVisibility(R.id.badge, news ? View.VISIBLE : View.GONE);
         v.setTextViewText(R.id.badge, d.unread > 99 ? "99+" : String.valueOf(d.unread));
-        String target = signedOut ? null : d.unread > 0 && d.lastBoard ? "?board=1"
-                : d.unread > 0 && d.lastPeer != null ? "?chat=" + d.lastPeer : "?chat=";
+        String target = signedOut ? null : news && d.lastBoard ? "?board=1" : news && d.lastPeer != null ? "?chat=" + d.lastPeer : "?chat=";
         v.setOnClickPendingIntent(android.R.id.background, open(c, target));
-        v.setOnClickPendingIntent(R.id.refresh, broadcast(c, MessagesWidget.class, ACTION_REFRESH, null));
         return v;
     }
 
@@ -372,9 +391,10 @@ final class Widgets {
         boolean online = "online".equals(d.state);
         boolean save = !signedOut && d.can.contains("dashboard.save"), day = !signedOut && d.can.contains("dashboard.time"),
                 weather = !signedOut && d.can.contains("dashboard.weather");
-        button(c, v, R.id.act_save, save, online, broadcast(c, ActionsWidget.class, ACTION_RUN, "save"));
-        button(c, v, R.id.act_day, day, online, broadcast(c, ActionsWidget.class, ACTION_RUN, "day"));
-        button(c, v, R.id.act_weather, weather, online, broadcast(c, ActionsWidget.class, ACTION_RUN, "weather"));
+        tile(c, v, R.id.act_save, R.id.act_save_icon, R.id.act_save_label, save, online, broadcast(c, ActionsWidget.class, ACTION_RUN, "save"));
+        tile(c, v, R.id.act_day, R.id.act_day_icon, R.id.act_day_label, day, online, broadcast(c, ActionsWidget.class, ACTION_RUN, "day"));
+        tile(c, v, R.id.act_weather, R.id.act_weather_icon, R.id.act_weather_label, weather, online,
+                broadcast(c, ActionsWidget.class, ACTION_RUN, "weather"));
         boolean none = !save && !day && !weather;
         v.setViewVisibility(R.id.note, none ? View.VISIBLE : View.GONE);
         v.setTextViewText(R.id.note, signedOut ? c.getString(R.string.widget_signed_out)
@@ -383,18 +403,12 @@ final class Widgets {
         return v;
     }
 
-    /** A widget button: hidden without the permission, dimmed when it does not apply now (it still answers). */
-    private static void button(Context c, RemoteViews v, int id, boolean allowed, boolean applies, PendingIntent click) {
+    /** A quick action tile: hidden without the permission, faded while the server is not online (it still answers). */
+    private static void tile(Context c, RemoteViews v, int id, int icon, int label, boolean allowed, boolean applies, PendingIntent click) {
         v.setViewVisibility(id, allowed ? View.VISIBLE : View.GONE);
         if (!allowed) return;
-        int icon = id == R.id.btn_start ? R.id.btn_start_icon : id == R.id.btn_stop ? R.id.btn_stop_icon
-                : id == R.id.btn_restart ? R.id.btn_restart_icon : id == R.id.act_save ? R.id.act_save_icon
-                : id == R.id.act_day ? R.id.act_day_icon : R.id.act_weather_icon;
-        int label = id == R.id.btn_start ? R.id.btn_start_label : id == R.id.btn_stop ? R.id.btn_stop_label
-                : id == R.id.btn_restart ? R.id.btn_restart_label : id == R.id.act_save ? R.id.act_save_label
-                : id == R.id.act_day ? R.id.act_day_label : R.id.act_weather_label;
         v.setInt(icon, "setImageAlpha", applies ? 255 : DIM);
-        v.setTextColor(label, c.getColor(applies ? R.color.widget_text : R.color.widget_text_secondary));
+        v.setTextColor(label, c.getColor(applies ? R.color.w_text : R.color.w_text3));
         v.setOnClickPendingIntent(id, click);
     }
 

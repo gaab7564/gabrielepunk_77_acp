@@ -1,26 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Small status widget: the logo with the state dot and the players online. -->
+<!-- Small status widget: the logo and a state pill with the players online. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@android:id/background"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:padding="8dp">
-    <FrameLayout android:layout_width="44dp" android:layout_height="44dp">
-        <ImageView android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:src="@mipmap/ic_launcher" android:importantForAccessibility="no" />
-        <ImageView android:id="@+id/dot" android:layout_width="12dp" android:layout_height="12dp" android:layout_gravity="top|end" android:src="@drawable/widget_dot" android:importantForAccessibility="no" />
-    </FrameLayout>
-    <TextView
-        android:id="@+id/state"
-        android:text="@string/state_online"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textColor="@color/widget_text"
-        android:textSize="12.5sp"
-        android:textStyle="bold"
-        android:maxLines="1"
-        android:ellipsize="end" />
+    android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/w_card" android:gravity="center" android:orientation="vertical" android:padding="6dp">
+    <ImageView android:layout_width="38dp" android:layout_height="38dp" android:src="@mipmap/ic_launcher" android:importantForAccessibility="no" />
+            <LinearLayout android:id="@+id/pill" android:layout_width="wrap_content" android:layout_height="22dp" android:layout_marginTop="6dp"
+                android:background="@drawable/w_pill" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="9dp" android:paddingEnd="10dp">
+                <ImageView android:id="@+id/dot" android:layout_width="7dp" android:layout_height="7dp" android:src="@drawable/w_dot" android:importantForAccessibility="no" />
+                <TextView android:id="@+id/state" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="@string/state_online"
+                    android:textColor="@color/w_text2" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
+            </LinearLayout>
 </LinearLayout>

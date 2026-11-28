@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bottom sheet (upload choice): rounded top corners, like the site's panels. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/w_surface" />
+    <corners android:topLeftRadius="24dp" android:topRightRadius="24dp" />
+</shape>
