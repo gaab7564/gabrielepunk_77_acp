@@ -15,8 +15,13 @@ Download the APK from the [Releases](../../releases) page.
 - Package id `gabrielepunk_77.acp` since v1.4 (`it.gabrielepunk77.panel` before): v1.4 does not install
   over older versions, uninstall them first; later versions install over v1.4.
 - Stays signed in (session cookie kept by the WebView).
-- File uploads (profile picture, file manager, several files at once).
-- Downloads (files, backups) saved in the phone's Downloads folder with the app's session.
+- Uploads (profile picture, file manager, plugins, chat attachments, several at once): the app first asks
+  **Photo or File** — Photo opens the default gallery app, File the system file manager (pages that only take
+  files that cannot be photos, like plugins, go straight to the file manager).
+- Downloads (files, backups, chat attachments): the system file manager asks **where to save and with which name**,
+  then the file is downloaded in the background with the app's session, with a progress notification (Cancel)
+  and "saved — tap to open it" at the end (since v1.6; before it went to Downloads directly).
+- Home screen widgets (since v1.6, see below).
 - Links to other sites open in their own app (browser, mail...).
 - Error screen, in English and Italian, when the WCP can't be reached.
 - Edge to edge: the system bars take the colors of the page (light and dark theme)
@@ -27,9 +32,25 @@ Download the APK from the [Releases](../../releases) page.
   decide, decisions on your requests, and Gabrielepunk 77 coming online after a manual start or restart (not after
   the automatic ones, like the 03:00 restart). Tapping one opens that chat or page.
 
+## Home screen widgets
+
+Four widgets (long-press the home screen → Widgets → Gabrielepunk 77 ACP), in the light or dark theme of the phone:
+
+- **Server** (4×2): state, players online, and Start / Stop / Restart (Stop and Restart ask first, saying how many
+  players would be disconnected).
+- **Server status** (1×1): the logo with a state dot (green online, amber starting/stopping, grey offline) and
+  the players online.
+- **Messages** (3×1): unread count and the newest unread message; tapping it opens that chat.
+- **Quick actions** (4×1): save the world, make it day, clear the weather.
+
+Only the buttons the account may use are shown (the WCP says which). They follow the server live while
+notifications are on (every answer of the notifications connection updates them), and otherwise refresh when
+added, every 30 minutes, with their refresh button and a few times after one of their actions. Signed out, they
+say so and open the app. Needs Gabrielepunk 77 WCP v1.5 or newer.
+
 ## Notifications
 
-They need Gabrielepunk 77 WCP v1.4 or newer. No Google services: `NotifyService` keeps one request to the WCP
+They need Gabrielepunk 77 WCP v1.4 or newer (v1.5 for "Photo"/"file" in message notifications). No Google services: `NotifyService` keeps one request to the WCP
 open at a time (`Feed`, `GET /api/notifications`, which the WCP holds until there is something new), signed in with
 the app's session. Android requires a small permanent notification while it runs ("Background connection", silent,
 it can be hidden in the system settings). Each kind has its own channel (Messages, Requests, Server, Account), so
@@ -41,6 +62,8 @@ each can be turned off or made silent in Android's settings.
   (`WatchdogJob`). Nothing is posted while the app is on screen (the page shows it).
 - Signing out stops it and removes its notifications; when the session ends elsewhere it shows "Notifications
   paused" until you sign in again. Turning off the app's notifications in Android also stops it.
+- Messages and requests that arrive while the app is on screen are posted when you leave it, if they are still
+  unread / waiting (since v1.6).
 
 ## Building
 
@@ -82,6 +105,12 @@ release with the APK attached.
 | `src/gabrielepunk_77/acp/Feed.java` | The request to the WCP that waits for news (plain Java) |
 | `src/gabrielepunk_77/acp/StartReceiver.java` | Starts the notifications after a reboot or an update |
 | `src/gabrielepunk_77/acp/WatchdogJob.java` | Starts them again if Android ended them |
+| `src/gabrielepunk_77/acp/DownloadService.java` | Saves downloads where the user chose (foreground service) |
+| `src/gabrielepunk_77/acp/Widgets.java` | The home screen widgets: data, drawing, buttons |
+| `src/gabrielepunk_77/acp/WidgetProvider.java` and `*Widget.java` | The four widget kinds |
+| `src/gabrielepunk_77/acp/PanelApi.java` | The widgets' actions on the WCP (plain Java) |
+| `src/gabrielepunk_77/acp/ConfirmActivity.java` | Asks before the widget stops or restarts the server |
+| `src/gabrielepunk_77/acp/WidgetRefreshJob.java` | Refreshes the widgets after one of their actions |
 | `AndroidManifest.xml` | App declaration and permissions |
 | `res/` | Icon, colors, theme and texts (English and Italian) |
 | `build.sh` | Builds and signs the APK |

@@ -7,7 +7,6 @@
     <string name="retry">Try again</string>
     <string name="download_started">Downloading %1$s</string>
     <string name="download_failed">This file can\'t be downloaded.</string>
-    <string name="storage_denied">Downloads need the storage permission on this Android version.</string>
     <string name="no_app">No app can open this link.</string>
 
     <!-- Notifications (NotifyService) -->
@@ -47,4 +46,83 @@
     <string name="notify_server_by">Started by %1$s: you can join now.</string>
     <string name="notify_signed_out_title">Notifications paused</string>
     <string name="notify_signed_out_text">Your session ended. Open the app and sign in again to get notifications.</string>
+
+    <!-- Uploads (photo or file) and downloads (save as) -->
+    <string name="upload_title">Upload</string>
+    <string name="upload_photo">Photo (gallery)</string>
+    <string name="upload_file">File (file manager)</string>
+    <string name="channel_downloads">Downloads</string>
+    <string name="channel_downloads_text">Progress and result of the files you save</string>
+    <string name="download_progress">Saving %1$s</string>
+    <string name="download_done">%1$s saved</string>
+    <string name="download_done_text">Tap to open it</string>
+    <string name="download_error">%1$s was not saved</string>
+    <string name="download_cancel">Cancel</string>
+
+    <!-- Home screen widgets -->
+    <string name="server_name" translatable="false">Gabrielepunk 77</string>
+    <string name="widget_server">Server</string>
+    <string name="widget_server_text">State, players and start / stop / restart</string>
+    <string name="widget_status">Server status</string>
+    <string name="widget_status_text">Small: is it online, how many players</string>
+    <string name="widget_messages">Messages</string>
+    <string name="widget_messages_text">Unread messages and the newest one</string>
+    <string name="widget_actions">Quick actions</string>
+    <string name="widget_actions_text">Save the world, make it day, clear the weather</string>
+    <string name="widget_refresh">Refresh</string>
+    <string name="widget_start">Start</string>
+    <string name="widget_stop">Stop</string>
+    <string name="widget_restart">Restart</string>
+    <string name="widget_save">Save</string>
+    <string name="widget_day">Day</string>
+    <string name="widget_weather">Clear sky</string>
+    <string name="state_online">Online</string>
+    <string name="state_offline">Offline</string>
+    <string name="state_starting">Starting…</string>
+    <string name="state_stopping">Stopping…</string>
+    <string name="state_unknown">Can\'t reach the WCP</string>
+    <string name="state_signed_out">Sign in to the app</string>
+    <string name="widget_players">%1$d/%2$d online: %3$s</string>
+    <string name="widget_no_players">Nobody is playing</string>
+    <string name="widget_server_off">The server is off</string>
+    <string name="widget_signed_out">Open Gabrielepunk 77 ACP and sign in to use this widget.</string>
+    <string name="widget_no_controls">Your account can\'t start or stop the server.</string>
+    <string name="widget_no_actions">Your account has no quick actions.</string>
+    <plurals name="widget_unread">
+        <item quantity="one">%d unread</item>
+        <item quantity="other">%d unread</item>
+    </plurals>
+    <string name="widget_no_unread">No unread messages</string>
+    <string name="widget_all_read">You\'re all caught up</string>
+    <string name="widget_done_start">Starting Gabrielepunk 77…</string>
+    <string name="widget_done_stop">Stopping Gabrielepunk 77…</string>
+    <string name="widget_done_restart">Restarting Gabrielepunk 77…</string>
+    <string name="widget_done_save">World saved</string>
+    <string name="widget_done_day">It\'s day now</string>
+    <string name="widget_done_weather">The sky is clear</string>
+    <string name="widget_err_forbidden">Your account can\'t do this.</string>
+    <string name="widget_err_offline">The server is offline.</string>
+    <string name="widget_err_online">The server is already online.</string>
+    <string name="widget_err_busy">Another start or stop is still running.</string>
+    <string name="widget_err_maintenance">The daily restart is running: try again in a few minutes.</string>
+    <string name="widget_err_starting">The server is still starting.</string>
+    <string name="widget_err_session">Sign in to the app again.</string>
+    <string name="widget_err_network">Can\'t reach Gabrielepunk 77 WCP.</string>
+    <string name="widget_err_other">It didn\'t work (%1$s).</string>
+    <string name="confirm_stop">Stop Gabrielepunk 77?</string>
+    <string name="confirm_restart">Restart Gabrielepunk 77?</string>
+    <plurals name="confirm_players">
+        <item quantity="one">%d player online will be disconnected.</item>
+        <item quantity="other">%d players online will be disconnected.</item>
+    </plurals>
+    <string name="confirm_nobody">Nobody is playing right now.</string>
+    <string name="cancel">Cancel</string>
+    <plurals name="notify_photos">
+        <item quantity="one">Photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+    <plurals name="notify_files">
+        <item quantity="one">File</item>
+        <item quantity="other">%d files</item>
+    </plurals>
 </resources>

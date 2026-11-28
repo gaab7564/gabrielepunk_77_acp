@@ -4,16 +4,17 @@
  *
  * Nothing of the WCP is bundled in the app: every page, script and style comes from the
  * server each time, so when the site changes the app shows the new version on its own.
- * The app only adds what a browser tab would otherwise give: file uploads, downloads,
- * the back button, an error screen when the WCP can't be reached, and system bars
- * colored like the page. It also hands the login session to NotifyService, which shows
+ * The app only adds what a browser tab would otherwise give: uploads (first asking whether
+ * to pick a photo in the gallery or a file in the file manager), downloads (saved where the
+ * user chooses, see DownloadService), the back button, an error screen when the WCP can't be
+ * reached, and system bars colored like the page. It also hands the login session to NotifyService, which shows
  * phone notifications while the app is closed, and opens the page a notification points to.
  */
 package gabrielepunk_77.acp;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.DownloadManager;
+import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -24,10 +25,10 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -37,6 +38,7 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
+import android.webkit.MimeTypeMap;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
@@ -55,6 +57,9 @@ import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
 import java.net.URLDecoder;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -65,12 +70,12 @@ public final class MainActivity extends Activity {
     private static final String HOME = NotifyService.HOME;
 
     private static final int FILE_REQUEST = 1;
-    private static final int STORAGE_REQUEST = 2;
+    private static final int SAVE_REQUEST = 2;
     private static final int NOTIFY_REQUEST = 3;
     private static final long COLOR_POLL_MS = 1000;
     private static final String UI_PREFS = "ui"; // what the user was already asked
     /** What a notification may open (see NotifyService): a chat, the board and/or a page of the WCP. */
-    private static final Pattern OPEN = Pattern.compile("(\\?(chat=[a-z0-9][a-z0-9_.-]{0,31}|board=1))?(#/[a-z]{1,20})?");
+    private static final Pattern OPEN = Pattern.compile("(\\?(chat=([a-z0-9][a-z0-9_.-]{0,31})?|board=1))?(#/[a-z]{1,20})?");
 
     /**
      * Returns "r,g,b|r,g,b": the colors the page shows at its top and bottom edge
@@ -107,7 +112,7 @@ public final class MainActivity extends Activity {
     private int topColor;
     private int bottomColor;
     private ValueCallback<Uri[]> fileCallback;
-    private String[] pendingDownload;
+    private String[] pendingDownload; // url, user agent, type, name: waiting for the user to choose where
 
     // ------------------------------------------------------------------ lifecycle
 
@@ -119,6 +124,7 @@ public final class MainActivity extends Activity {
         setupWebView();
         setupBackButton();
 
+        if (state != null) pendingDownload = state.getStringArray("pendingDownload");
         String target = openTarget(getIntent());
         if (state == null && target != null) web.loadUrl(target);
         else if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
@@ -138,7 +144,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         web.onResume();
         resumed = true;
-        NotifyService.appVisible = true;
+        NotifyService.setAppVisible(true);
         NotifyService.start(this); // in case the system ended it
         handler.post(colorPoll);
     }
@@ -146,11 +152,12 @@ public final class MainActivity extends Activity {
     @Override
     protected void onPause() {
         resumed = false;
-        NotifyService.appVisible = false;
+        NotifyService.setAppVisible(false);
         handler.removeCallbacks(colorPoll);
         web.onPause();
         CookieManager.getInstance().flush(); // keep the login after the app is closed
         syncSession(web.getUrl());
+        if (Widgets.any(this)) Widgets.refresh(this, true, null); // something may have changed in the app
         super.onPause();
     }
 
@@ -158,6 +165,7 @@ public final class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         web.saveState(state);
+        state.putStringArray("pendingDownload", pendingDownload);
     }
 
     @Override
@@ -532,88 +540,180 @@ public final class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ uploads
 
+    /**
+     * The page asks for files: first "Photo or file?" (the gallery app or the file manager), unless the page only
+     * takes files that cannot be photos (e.g. plugins). Cancelling gives the page nothing.
+     */
     private boolean chooseFiles(ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params) {
         if (fileCallback != null) fileCallback.onReceiveValue(null);
         fileCallback = callback;
-        Intent intent = params.createIntent();
-        if (params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
-            intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        boolean multiple = params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE;
+        String[] types = mimeTypes(params.getAcceptTypes());
+        if (!takesPhotos(types)) {
+            openFiles(types, multiple);
+            return true;
         }
+        new AlertDialog.Builder(this, R.style.ConfirmDialog)
+                .setTitle(R.string.upload_title)
+                .setItems(new CharSequence[] {getString(R.string.upload_photo), getString(R.string.upload_file)},
+                        (dialog, which) -> {
+                            if (which == 0) openPhotos(multiple);
+                            else openFiles(types, multiple);
+                        })
+                .setOnCancelListener(dialog -> giveFiles(null))
+                .show();
+        return true;
+    }
+
+    /** The MIME types of the page's accept list (".jar" -> its type), or null when it takes anything. */
+    private static String[] mimeTypes(String[] accept) {
+        List<String> types = new ArrayList<>();
+        for (String entry : accept == null ? new String[0] : accept) {
+            for (String part : entry.split(",")) {
+                String t = part.trim().toLowerCase(Locale.ROOT);
+                if (t.startsWith(".")) t = MimeTypeMap.getSingleton().getMimeTypeFromExtension(t.substring(1));
+                if (t != null && t.contains("/") && !types.contains(t)) types.add(t);
+            }
+        }
+        return types.isEmpty() || types.contains("*/*") ? null : types.toArray(new String[0]);
+    }
+
+    private static boolean takesPhotos(String[] types) {
+        if (types == null) return true;
+        for (String t : types) {
+            if (t.startsWith("image/")) return true;
+        }
+        return false;
+    }
+
+    private static boolean takesNonImages(String[] types) {
+        for (String t : types) {
+            if (!t.startsWith("image/")) return true;
+        }
+        return false;
+    }
+
+    /** The default gallery app (Gallery on LineageOS); without one, the system's picker of pictures. */
+    private void openPhotos(boolean multiple) {
+        Intent gallery = new Intent(Intent.ACTION_PICK).setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*");
+        Intent picker = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+        if (multiple) {
+            gallery.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        }
+        if (!startForFiles(gallery) && !startForFiles(picker)) {
+            giveFiles(null);
+            toast(getString(R.string.no_app));
+        }
+    }
+
+    /** The system file manager. Only pictures are filtered there (other types are often unknown to it, e.g. .jar). */
+    private void openFiles(String[] types, boolean multiple) {
+        boolean onlyImages = types != null && !takesNonImages(types);
+        Intent files = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(onlyImages ? "image/*" : "*/*");
+        if (multiple) files.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        if (!startForFiles(files)) {
+            giveFiles(null);
+            toast(getString(R.string.no_app));
+        }
+    }
+
+    private boolean startForFiles(Intent intent) {
         try {
             startActivityForResult(intent, FILE_REQUEST);
             return true;
-        } catch (ActivityNotFoundException e) {
-            fileCallback = null;
-            toast(getString(R.string.no_app));
+        } catch (ActivityNotFoundException | SecurityException e) {
             return false;
         }
     }
 
+    private void giveFiles(Uri[] files) {
+        if (fileCallback != null) fileCallback.onReceiveValue(files); // null = cancelled
+        fileCallback = null;
+    }
+
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
+        if (request == SAVE_REQUEST) {
+            saveChosen(result == RESULT_OK && data != null ? data.getData() : null);
+            return;
+        }
         if (request != FILE_REQUEST || fileCallback == null) {
             super.onActivityResult(request, result, data);
             return;
         }
         Uri[] files = null;
         if (result == RESULT_OK && data != null) {
-            if (data.getClipData() != null) {
+            if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
                 files = new Uri[data.getClipData().getItemCount()];
                 for (int i = 0; i < files.length; i++) files[i] = data.getClipData().getItemAt(i).getUri();
             } else if (data.getData() != null) {
                 files = new Uri[] {data.getData()};
             }
         }
-        fileCallback.onReceiveValue(files); // null = cancelled
-        fileCallback = null;
+        giveFiles(files);
     }
 
     // ------------------------------------------------------------------ downloads
 
-    /** Saves a WCP download in the phone's Downloads folder, signed in with the app's session. */
+    /** A WCP download: first the system file manager asks where to save it and with which name. */
     private void download(String url, String agent, String disposition, String mime) {
         Uri uri = Uri.parse(url);
         if (!isPanel(uri)) { // blob:, data: or another site: nothing we can fetch safely
             toast(getString(R.string.download_failed));
             return;
         }
-        if (Build.VERSION.SDK_INT < 29
-                && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            pendingDownload = new String[] {url, agent, disposition, mime};
-            requestPermissions(new String[] {Manifest.permission.WRITE_EXTERNAL_STORAGE}, STORAGE_REQUEST);
-            return;
-        }
         String name = fileName(url, disposition, mime);
+        String type = saveType(name, mime);
+        pendingDownload = new String[] {url, agent, type, name};
+        Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(type).putExtra(Intent.EXTRA_TITLE, name);
         try {
-            DownloadManager.Request req = new DownloadManager.Request(uri);
-            String cookie = CookieManager.getInstance().getCookie(url);
-            if (cookie != null) req.addRequestHeader("Cookie", cookie);
-            if (agent != null) req.addRequestHeader("User-Agent", agent);
-            if (mime != null && !mime.isEmpty()) req.setMimeType(mime);
-            req.setTitle(name);
-            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
-            ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(req);
-            toast(getString(R.string.download_started, name));
+            startActivityForResult(save, SAVE_REQUEST);
+        } catch (ActivityNotFoundException e) {
+            pendingDownload = null;
+            toast(getString(R.string.no_app));
+        }
+    }
+
+    /** The user chose where (target) or cancelled (null): the download starts in DownloadService. */
+    private void saveChosen(Uri target) {
+        String[] d = pendingDownload;
+        pendingDownload = null;
+        if (target == null || d == null) return;
+        try { // keep writing (and opening it from the notification) after this screen is gone
+            getContentResolver().takePersistableUriPermission(target,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        } catch (SecurityException e) {
+            // not persistable here: it still works while the app runs
+        }
+        try {
+            DownloadService.start(this, d[0], CookieManager.getInstance().getCookie(d[0]), d[1], target, d[3], d[2]);
+            toast(getString(R.string.download_started, d[3]));
         } catch (RuntimeException e) {
             toast(getString(R.string.download_failed));
         }
     }
 
+    /**
+     * The type given to the file manager: the real one only if it matches the name's extension, otherwise a
+     * generic one, because the file manager would add the extension of the type (server.properties.txt).
+     */
+    private static String saveType(String name, String mime) {
+        int dot = name.lastIndexOf('.');
+        String ext = dot >= 0 ? name.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
+        String clean = mime == null ? "" : mime.split(";")[0].trim().toLowerCase(Locale.ROOT);
+        String known = clean.isEmpty() ? null : MimeTypeMap.getSingleton().getExtensionFromMimeType(clean);
+        return !ext.isEmpty() && ext.equals(known) ? clean : "application/octet-stream";
+    }
+
     @Override
     public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
-        if (request == NOTIFY_REQUEST) {
-            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
-                askForBackground();
-                NotifyService.start(this);
-            }
-            return;
+        if (request == NOTIFY_REQUEST && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+            askForBackground();
+            NotifyService.start(this);
         }
-        if (request != STORAGE_REQUEST || pendingDownload == null) return;
-        String[] d = pendingDownload;
-        pendingDownload = null;
-        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) download(d[0], d[1], d[2], d[3]);
-        else toast(getString(R.string.storage_denied));
     }
 
     private static final Pattern NAME_UTF8 = Pattern.compile("filename\\*\\s*=\\s*UTF-8''([^;\\s]+)", Pattern.CASE_INSENSITIVE);
