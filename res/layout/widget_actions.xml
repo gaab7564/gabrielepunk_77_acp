@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Quick actions widget: save the world, make it day, clear the weather (the ones the user may use). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="10dp">
+        <LinearLayout
+            android:id="@+id/act_save"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="0dp"
+            android:background="@drawable/widget_button"
+            android:gravity="center"
+            android:orientation="horizontal">
+            <ImageView android:id="@+id/act_save_icon" android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_w_save" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/act_save_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp"
+                android:text="@string/widget_save" android:textColor="@color/widget_text" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/act_day"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_button"
+            android:gravity="center"
+            android:orientation="horizontal">
+            <ImageView android:id="@+id/act_day_icon" android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_w_sun" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/act_day_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp"
+                android:text="@string/widget_day" android:textColor="@color/widget_text" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/act_weather"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_button"
+            android:gravity="center"
+            android:orientation="horizontal">
+            <ImageView android:id="@+id/act_weather_icon" android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_w_weather" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/act_weather_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp"
+                android:text="@string/widget_weather" android:textColor="@color/widget_text" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+    <TextView
+        android:id="@+id/note"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:textColor="@color/widget_text_secondary"
+        android:textSize="13sp"
+        android:visibility="gone" />
+</LinearLayout>

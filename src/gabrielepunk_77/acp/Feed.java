@@ -44,6 +44,8 @@ final class Feed {
         String by;       // server: WCP user who started it (null: started from the computer)
         long id;         // request, decision
         int count;       // request (rights): how many permissions
+        int photos;      // message, board: attached photos
+        int files;       // message, board: attached files (not photos)
         double t;        // when it happened (WCP time, seconds)
     }
 
@@ -56,6 +58,7 @@ final class Feed {
         final Map<String, Integer> chats = new HashMap<>(); // unread messages per sender key
         int board;                                   // unread announcements
         final Set<Long> requests = new HashSet<>();  // requests the user can decide now
+        String widget;                               // {"server", "unread", "can"} for the widgets (JSON), or null
     }
 
     private final String endpoint;
@@ -123,6 +126,11 @@ final class Feed {
                 r.chats.put(peer, chats.getInt(peer));
             }
         }
+        JSONObject widget = new JSONObject();
+        for (String key : new String[] {"server", "unread", "can"}) {
+            if (json.has(key)) widget.put(key, json.get(key));
+        }
+        r.widget = widget.length() > 0 ? widget.toString() : null;
         JSONArray requests = json.optJSONArray("requests");
         for (int i = 0; requests != null && i < requests.length(); i++) r.requests.add(requests.getLong(i));
         JSONArray items = json.optJSONArray("items");
@@ -142,6 +150,8 @@ final class Feed {
             it.by = text(o, "by");
             it.id = o.optLong("id", 0);
             it.count = o.optInt("count", 0);
+            it.photos = o.optInt("photos", 0);
+            it.files = o.optInt("files", 0);
             it.t = o.optDouble("t", 0);
             r.items.add(it);
         }

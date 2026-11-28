@@ -7,7 +7,7 @@
  * channel) keeps one long request to the WCP open at a time (see Feed), signed in with the session cookie that
  * MainActivity copies here. No Google services are needed. It starts again by itself after a reboot, an app update
  * or when the system ends it (WatchdogJob checks every 15 minutes), and stops when the user signs out, the session
- * ends or notifications are turned off for the app.
+ * ends or notifications are turned off for the app. Every answer also updates the home screen widgets (Widgets).
  */
 package gabrielepunk_77.acp;
 
@@ -72,12 +72,17 @@ public final class NotifyService extends Service {
     private static final int SHOWN_KEPT = 300;
     private static final int LINES_KEPT = 5;            // lines of a conversation's notification
 
-    /** True while MainActivity is on screen: the page shows everything itself, so nothing is posted. */
-    static volatile boolean appVisible;
+    /** True while MainActivity is on screen: the page shows everything itself, so nothing is posted then;
+     *  new messages and requests wait in "deferred" and are posted when the app leaves the screen if they are
+     *  still unread / waiting (the page may have been too slow to show them, e.g. while it was closing). */
+    private static volatile boolean appVisible;
+    private static final int DEFERRED_KEPT = 100;
     private static volatile NotifyService instance;
 
     private final Object pauseLock = new Object();
     private final Map<String, ArrayDeque<CharSequence>> lines = new HashMap<>(); // conversation tag -> newest lines
+    private final List<Feed.Item> deferred = new ArrayList<>(); // what came while the app was on screen
+    private Feed.Result last;                                    // the newest answer (unread counts, requests)
     private Feed feed;
     private SharedPreferences prefs;
     private NotificationManager manager;
@@ -106,6 +111,8 @@ public final class NotifyService extends Service {
             cancelWatchdog(c);
             NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
             if (nm != null) nm.cancelAll();
+            Widgets.setState(c, "signed_out");
+            Widgets.updateAll(c);
             return;
         }
         if (cookie.equals(old)) return;
@@ -113,6 +120,40 @@ public final class NotifyService extends Service {
         p.edit().putString(KEY_COOKIE, cookie).remove(KEY_REJECTED).remove(KEY_SINCE).remove(KEY_SHOWN).apply();
         NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
         if (nm != null) nm.cancel(CH_ACCOUNT, ID_ITEM);
+        if (Widgets.any(c)) Widgets.refresh(c, false, null);
+    }
+
+    /** The session cookie to use (null: signed out, or a session the WCP has refused). */
+    static String cookie(Context c) {
+        SharedPreferences p = prefs(c);
+        String cookie = p.getString(KEY_COOKIE, null);
+        return cookie != null && !cookie.equals(p.getString(KEY_REJECTED, null)) ? cookie : null;
+    }
+
+    /** The User-Agent of the app's own requests (not the WebView's). */
+    static String agent(Context c) {
+        String version;
+        try {
+            version = versionName(c);
+        } catch (PackageManager.NameNotFoundException e) {
+            version = "?";
+        }
+        return "Gabrielepunk77ACP/" + version + " (Android " + Build.VERSION.RELEASE + ")";
+    }
+
+    @SuppressWarnings("deprecation")
+    private static String versionName(Context c) throws PackageManager.NameNotFoundException {
+        return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+    }
+
+    /** The text of a message, with its photos and files ("📷 2 photos · text"); only them if there is no text. */
+    static String messageText(Context c, String text, int photos, int files) {
+        List<String> parts = new ArrayList<>();
+        if (photos > 0) parts.add("📷 " + c.getResources().getQuantityString(R.plurals.notify_photos, photos, photos));
+        if (files > 0) parts.add("📎 " + c.getResources().getQuantityString(R.plurals.notify_files, files, files));
+        String attached = TextUtils.join(", ", parts);
+        if (text == null || text.isEmpty()) return attached;
+        return attached.isEmpty() ? text : attached + " · " + text;
     }
 
     /** Signed in (with a session the WCP has not refused) and notifications allowed for the app. */
@@ -143,6 +184,13 @@ public final class NotifyService extends Service {
 
     static boolean isRunning() {
         return instance != null;
+    }
+
+    /** MainActivity comes on screen (true) or leaves it (false: what came meanwhile and is still new is posted). */
+    static void setAppVisible(boolean visible) {
+        appVisible = visible;
+        NotifyService s = instance;
+        if (!visible && s != null) s.postDeferred();
     }
 
     /** Wakes the service (WatchdogJob, network changes): retries at once and drops a request that hangs. */
@@ -183,8 +231,7 @@ public final class NotifyService extends Service {
         instance = this;
         prefs = prefs(this);
         manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        feed = new Feed(HOME, "Gabrielepunk77ACP/" + versionName() + " (Android " + Build.VERSION.RELEASE
-                + "; notifications)");
+        feed = new Feed(HOME, agent(this).replace(")", "; notifications)"));
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gabrielepunk_77_acp:notifications");
         wakeLock.setReferenceCounted(false);
@@ -239,14 +286,6 @@ public final class NotifyService extends Service {
         return null;
     }
 
-    @SuppressWarnings("deprecation")
-    private String versionName() {
-        try {
-            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (PackageManager.NameNotFoundException e) {
-            return "?";
-        }
-    }
 
     /** A new network (Wi-Fi <-> mobile data): the open request is on the old one, so start a new one at once. */
     private void watchNetwork() {
@@ -308,6 +347,7 @@ public final class NotifyService extends Service {
                 if (cookie.equals(prefs.getString(KEY_COOKIE, null))) { // not signed in again meanwhile
                     show(result);
                     prefs.edit().putString(KEY_SINCE, Double.toString(result.now)).apply();
+                    if (result.widget != null && Widgets.save(this, result.widget)) Widgets.updateAll(this);
                 }
             } catch (RuntimeException e) {
                 // a notification that cannot be shown must not stop the others
@@ -347,6 +387,8 @@ public final class NotifyService extends Service {
     private void sessionOver(String cookie) {
         prefs.edit().putString(KEY_REJECTED, cookie).apply();
         cancelWatchdog(this);
+        Widgets.setState(this, "signed_out");
+        Widgets.updateAll(this);
         if (!appVisible) {
             post(CH_ACCOUNT, CH_ACCOUNT, getString(R.string.notify_signed_out_title),
                     getString(R.string.notify_signed_out_text), null, 0, null);
@@ -367,13 +409,18 @@ public final class NotifyService extends Service {
     // ------------------------------------------------------------------ notifications
 
     /** Posts what is new (unless the app is on screen) and removes what was read or decided elsewhere. */
-    private void show(Feed.Result r) {
+    private synchronized void show(Feed.Result r) {
+        last = r;
         LinkedHashSet<String> shown = new LinkedHashSet<>(Arrays.asList(prefs.getString(KEY_SHOWN, "").split(" ")));
         shown.remove("");
         Map<String, List<Feed.Item>> messages = new LinkedHashMap<>(); // conversation tag -> its new messages
         Feed.Item serverStart = null;
         for (Feed.Item it : r.items) {
-            if (!shown.add(it.key) || appVisible) continue;
+            if (!shown.add(it.key)) continue;
+            if (appVisible) {
+                if (it.kind.matches("message|board|request") && deferred.size() < DEFERRED_KEPT) deferred.add(it);
+                continue;
+            }
             switch (it.kind) {
                 case "message":
                 case "board":
@@ -401,6 +448,32 @@ public final class NotifyService extends Service {
         removeHandled(r);
     }
 
+    /** Posts the messages and requests that came while the app was on screen and are still unread / waiting. */
+    private synchronized void postDeferred() {
+        Feed.Result r = last;
+        if (appVisible || r == null || deferred.isEmpty()) return;
+        Map<String, List<Feed.Item>> messages = new LinkedHashMap<>();
+        try {
+            for (Feed.Item it : deferred) {
+                if ("request".equals(it.kind)) {
+                    if (r.requests.contains(it.id)) showRequest(it);
+                    continue;
+                }
+                boolean board = "board".equals(it.kind);
+                Integer unread = board ? Integer.valueOf(r.board) : r.chats.get(it.peer);
+                if (unread == null || unread == 0) continue; // read in the page meanwhile
+                String tag = board ? "board" : "chat:" + it.peer;
+                if (!messages.containsKey(tag)) messages.put(tag, new ArrayList<>());
+                messages.get(tag).add(it);
+            }
+            for (Map.Entry<String, List<Feed.Item>> e : messages.entrySet()) showMessages(e.getKey(), e.getValue(), r);
+        } catch (RuntimeException e) {
+            // a notification that cannot be shown must not stop the others
+        } finally {
+            deferred.clear();
+        }
+    }
+
     private void showMessages(String tag, List<Feed.Item> items, Feed.Result r) {
         boolean board = "board".equals(tag);
         if (!isActive(tag)) lines.remove(tag); // dismissed: start a new list
@@ -410,14 +483,16 @@ public final class NotifyService extends Service {
             lines.put(tag, list);
         }
         for (Feed.Item it : items) {
-            list.addLast(board ? getString(R.string.notify_board_line, it.name, it.text) : it.text);
+            String body = messageText(this, it.text, it.photos, it.files);
+            list.addLast(board ? getString(R.string.notify_board_line, it.name, body) : body);
             while (list.size() > LINES_KEPT) list.removeFirst();
         }
         Feed.Item last = items.get(items.size() - 1);
         Integer unread = board ? Integer.valueOf(r.board) : r.chats.get(last.peer);
         int count = Math.max(unread == null ? 0 : unread, items.size());
         String title = board ? getString(R.string.notify_board_title) : last.name;
-        String text = board ? getString(R.string.notify_board_line, last.name, last.text) : last.text;
+        String lastBody = messageText(this, last.text, last.photos, last.files);
+        String text = board ? getString(R.string.notify_board_line, last.name, lastBody) : lastBody;
         String open = board ? "?board=1" : "?chat=" + last.peer;
         Notification.Builder b = builder(CH_MESSAGES, title, text, open, (long) (last.t * 1000));
         b.setCategory(Notification.CATEGORY_MESSAGE);

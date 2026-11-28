@@ -7,4 +7,8 @@
         <item name="android:navigationBarColor">@color/background</item>
         <item name="android:colorAccent">@color/text</item>
     </style>
+    <!-- Dialogs of the app (photo or file?, stop / restart confirmation): the phone's own dialog style. -->
+    <style name="ConfirmDialog" parent="android:Theme.DeviceDefault.Light.Dialog.Alert">
+        <item name="android:colorAccent">@color/text</item>
+    </style>
 </resources>

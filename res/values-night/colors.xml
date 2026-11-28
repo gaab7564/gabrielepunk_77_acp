@@ -4,4 +4,11 @@
     <color name="background">#0a0a0a</color>
     <color name="text">#fafafa</color>
     <color name="text_secondary">#a1a1aa</color>
+    <!-- Home screen widgets -->
+    <color name="widget_bg">#F218181b</color>
+    <color name="widget_text">#fafafa</color>
+    <color name="widget_text_secondary">#a1a1aa</color>
+    <color name="widget_button">#27272a</color>
+    <color name="widget_button_pressed">#3f3f46</color>
+    <color name="widget_on_badge">#18181b</color>
 </resources>

@@ -5,4 +5,11 @@
     <color name="text">#18181b</color>
     <color name="text_secondary">#52525b</color>
     <color name="icon_background">#020202</color>
+    <!-- Home screen widgets -->
+    <color name="widget_bg">#F2FFFFFF</color>
+    <color name="widget_text">#18181b</color>
+    <color name="widget_text_secondary">#52525b</color>
+    <color name="widget_button">#f4f4f5</color>
+    <color name="widget_button_pressed">#e4e4e7</color>
+    <color name="widget_on_badge">#fafafa</color>
 </resources>

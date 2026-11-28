@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gabrielepunk 77 ACP (Android Control Panel): one activity showing Gabrielepunk 77 WCP in a WebView, and a
-     foreground service that shows its notifications while the app is closed.
+<!-- Gabrielepunk 77 ACP (Android Control Panel): one activity showing Gabrielepunk 77 WCP in a WebView, a
+     foreground service that shows its notifications while the app is closed, one that saves downloads, and four
+     home screen widgets.
      versionCode/versionName, minSdk and targetSdk are set by build.sh. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="gabrielepunk_77.acp">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Only Android 7-9 need it to save downloads in the public Downloads folder. -->
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <!-- Notifications: shown (Android 13+ asks the user), kept connected in the background, started again after
          a reboot, a new network noticed at once, the phone kept awake only while one is being shown. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Downloads keep going while the app is closed (saved where the user chose: no storage permission). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -51,11 +52,58 @@
                 android:value="Keeps a connection to the user's own server open to show its messages, requests and server starts as notifications, without Google services" />
         </service>
 
+        <!-- Saves downloads where the user chose, with a progress notification. -->
+        <service
+            android:name=".DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- Every 15 minutes: starts the service again if the system ended it. -->
         <service
             android:name=".WatchdogJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Refreshes the widgets a few seconds after one of their actions. -->
+        <service
+            android:name=".WidgetRefreshJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- The stop / restart confirmation of the server widget, over the home screen. -->
+        <activity
+            android:name=".ConfirmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Home screen widgets (see Widgets.java). -->
+        <receiver android:name=".ServerWidget" android:exported="false" android:label="@string/widget_server">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_server_info" />
+        </receiver>
+        <receiver android:name=".StatusWidget" android:exported="false" android:label="@string/widget_status">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_status_info" />
+        </receiver>
+        <receiver android:name=".MessagesWidget" android:exported="false" android:label="@string/widget_messages">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_messages_info" />
+        </receiver>
+        <receiver android:name=".ActionsWidget" android:exported="false" android:label="@string/widget_actions">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_actions_info" />
+        </receiver>
 
         <!-- After a reboot or an update of the app (system broadcasts only). -->
         <receiver
