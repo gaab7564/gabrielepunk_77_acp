@@ -9,4 +9,42 @@
     <string name="download_failed">Impossibile scaricare questo file.</string>
     <string name="storage_denied">Su questa versione di Android i download richiedono il permesso di archiviazione.</string>
     <string name="no_app">Nessuna app può aprire questo link.</string>
+
+    <!-- Notifiche (NotifyService) -->
+    <string name="background_why">Consenti, così le notifiche arrivano anche ad app chiusa.</string>
+    <string name="channel_messages">Messaggi</string>
+    <string name="channel_messages_text">Nuovi messaggi e annunci</string>
+    <string name="channel_requests">Richieste</string>
+    <string name="channel_requests_text">Richieste da decidere ed esito delle tue</string>
+    <string name="channel_server">Server</string>
+    <string name="channel_server_text">Gabrielepunk 77 è online dopo un avvio o un riavvio manuale</string>
+    <string name="channel_account">Account</string>
+    <string name="channel_account_text">Quando devi accedere di nuovo</string>
+    <string name="channel_connection">Connessione in background</string>
+    <string name="channel_connection_text">Notifica fissa che Android richiede per ricevere le notifiche ad app chiusa. Puoi nasconderla.</string>
+    <string name="notify_connection_title">Notifiche attive</string>
+    <string name="notify_connection_ok">In attesa di messaggi, richieste e avvii del server</string>
+    <string name="notify_connection_retry">Impossibile raggiungere Gabrielepunk 77 WCP, nuovo tentativo in corso</string>
+    <string name="notify_board_title">Annunci</string>
+    <string name="notify_board_line">%1$s: %2$s</string>
+    <plurals name="notify_unread">
+        <item quantity="one">%d messaggio non letto</item>
+        <item quantity="other">%d messaggi non letti</item>
+    </plurals>
+    <string name="notify_request_title">Nuova richiesta</string>
+    <plurals name="notify_request_rights">
+        <item quantity="one">%1$s chiede %2$d permesso</item>
+        <item quantity="other">%1$s chiede %2$d permessi</item>
+    </plurals>
+    <string name="notify_request_rename">%1$s chiede di chiamarsi %2$s</string>
+    <string name="notify_approved_title">Richiesta approvata</string>
+    <string name="notify_rejected_title">Richiesta rifiutata</string>
+    <string name="notify_decision_rights">La tua richiesta di altri permessi</string>
+    <string name="notify_decision_rename">La tua richiesta di un nuovo nome</string>
+    <string name="notify_decided_by">da %1$s</string>
+    <string name="notify_server_title">Gabrielepunk 77 è online</string>
+    <string name="notify_server_text">Il server si è avviato: puoi entrare.</string>
+    <string name="notify_server_by">Avviato da %1$s: puoi entrare.</string>
+    <string name="notify_signed_out_title">Notifiche in pausa</string>
+    <string name="notify_signed_out_text">La sessione è scaduta. Apri l\'app e accedi di nuovo per ricevere le notifiche.</string>
 </resources>

@@ -6,15 +6,18 @@
  * server each time, so when the site changes the app shows the new version on its own.
  * The app only adds what a browser tab would otherwise give: file uploads, downloads,
  * the back button, an error screen when the WCP can't be reached, and system bars
- * colored like the page.
+ * colored like the page. It also hands the login session to NotifyService, which shows
+ * phone notifications while the app is closed, and opens the page a notification points to.
  */
 package gabrielepunk_77.acp;
 
 import android.Manifest;
 import android.app.Activity;
 import android.app.DownloadManager;
+import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -24,6 +27,8 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -56,12 +61,16 @@ import java.util.regex.Pattern;
 public final class MainActivity extends Activity {
 
     /** The WCP's public address. Only this host is opened inside the app. */
-    private static final String HOST = "gabrielepunk-77-wcp.sole-fiordland.ts.net";
-    private static final String HOME = "https://" + HOST + "/";
+    private static final String HOST = NotifyService.HOST;
+    private static final String HOME = NotifyService.HOME;
 
     private static final int FILE_REQUEST = 1;
     private static final int STORAGE_REQUEST = 2;
+    private static final int NOTIFY_REQUEST = 3;
     private static final long COLOR_POLL_MS = 1000;
+    private static final String UI_PREFS = "ui"; // what the user was already asked
+    /** What a notification may open (see NotifyService): a chat, the board and/or a page of the WCP. */
+    private static final Pattern OPEN = Pattern.compile("(\\?(chat=[a-z0-9][a-z0-9_.-]{0,31}|board=1))?(#/[a-z]{1,20})?");
 
     /**
      * Returns "r,g,b|r,g,b": the colors the page shows at its top and bottom edge
@@ -110,7 +119,18 @@ public final class MainActivity extends Activity {
         setupWebView();
         setupBackButton();
 
-        if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
+        String target = openTarget(getIntent());
+        if (state == null && target != null) web.loadUrl(target);
+        else if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
+    }
+
+    /** A notification was tapped while the app was already open. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String target = openTarget(intent);
+        if (target != null) web.loadUrl(target);
     }
 
     @Override
@@ -118,15 +138,19 @@ public final class MainActivity extends Activity {
         super.onResume();
         web.onResume();
         resumed = true;
+        NotifyService.appVisible = true;
+        NotifyService.start(this); // in case the system ended it
         handler.post(colorPoll);
     }
 
     @Override
     protected void onPause() {
         resumed = false;
+        NotifyService.appVisible = false;
         handler.removeCallbacks(colorPoll);
         web.onPause();
         CookieManager.getInstance().flush(); // keep the login after the app is closed
+        syncSession(web.getUrl());
         super.onPause();
     }
 
@@ -378,6 +402,7 @@ public final class MainActivity extends Activity {
         public void onPageFinished(WebView view, String url) {
             if (!loadFailed) errorView.setVisibility(View.GONE);
             handler.post(colorPoll);
+            syncSession(url);
         }
 
         @Override
@@ -411,6 +436,64 @@ public final class MainActivity extends Activity {
             startActivity(new Intent(Intent.ACTION_VIEW, uri));
         } catch (ActivityNotFoundException e) {
             toast(getString(R.string.no_app));
+        }
+    }
+
+    // ------------------------------------------------------------------ notifications
+
+    /** The address a notification asks for (only the forms NotifyService builds), or null. */
+    private static String openTarget(Intent intent) {
+        String open = intent == null ? null : intent.getStringExtra(NotifyService.EXTRA_OPEN);
+        if (open == null || open.isEmpty() || !OPEN.matcher(open).matches()) return null;
+        return HOME + open;
+    }
+
+    /** Gives NotifyService the current login: signed out = no notifications, signed in = start them. */
+    private void syncSession(String url) {
+        if (url == null || !isPanel(Uri.parse(url))) return;
+        String cookie = CookieManager.getInstance().getCookie(HOME);
+        if (cookie == null || !cookie.contains(NotifyService.SESSION_COOKIE)) {
+            NotifyService.saveSession(this, null);
+            return;
+        }
+        if ("/login".equals(Uri.parse(url).getPath())) return; // signing in or choosing a password: not yet
+        NotifyService.saveSession(this, cookie);
+        if (resumed) askForNotifications();
+        NotifyService.start(this);
+    }
+
+    private SharedPreferences uiPrefs() {
+        return getSharedPreferences(UI_PREFS, MODE_PRIVATE);
+    }
+
+    /** Android 13+: notifications need the user's permission, asked once (it can be given later in Settings). */
+    private void askForNotifications() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            if (uiPrefs().getBoolean("asked_notifications", false)) return;
+            uiPrefs().edit().putBoolean("asked_notifications", true).apply();
+            requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, NOTIFY_REQUEST);
+            return;
+        }
+        askForBackground();
+    }
+
+    /** Asks once to leave the app out of battery optimization, so the notifications keep coming while the
+     *  phone sleeps and the service can start again by itself. */
+    private void askForBackground() {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        if (nm == null || !nm.areNotificationsEnabled() || pm == null
+                || pm.isIgnoringBatteryOptimizations(getPackageName()) || uiPrefs().getBoolean("asked_background", false)) {
+            return;
+        }
+        uiPrefs().edit().putBoolean("asked_background", true).apply();
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName())));
+            toast(getString(R.string.background_why));
+        } catch (ActivityNotFoundException e) {
+            // some phones have no such screen
         }
     }
 
@@ -519,6 +602,13 @@ public final class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        if (request == NOTIFY_REQUEST) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+                askForBackground();
+                NotifyService.start(this);
+            }
+            return;
+        }
         if (request != STORAGE_REQUEST || pendingDownload == null) return;
         String[] d = pendingDownload;
         pendingDownload = null;

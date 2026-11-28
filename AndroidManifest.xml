@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gabrielepunk 77 ACP (Android Control Panel): one activity showing Gabrielepunk 77 WCP in a WebView.
+<!-- Gabrielepunk 77 ACP (Android Control Panel): one activity showing Gabrielepunk 77 WCP in a WebView, and a
+     foreground service that shows its notifications while the app is closed.
      versionCode/versionName, minSdk and targetSdk are set by build.sh. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="gabrielepunk_77.acp">
@@ -7,6 +8,15 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Only Android 7-9 need it to save downloads in the public Downloads folder. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <!-- Notifications: shown (Android 13+ asks the user), kept connected in the background, started again after
+         a reboot, a new network noticed at once, the phone kept awake only while one is being shown. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- No backups: the WebView data holds the login session. -->
     <application
@@ -30,5 +40,31 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- One open request to the WCP for its notifications (no Google services). -->
+        <service
+            android:name=".NotifyService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps a connection to the user's own server open to show its messages, requests and server starts as notifications, without Google services" />
+        </service>
+
+        <!-- Every 15 minutes: starts the service again if the system ended it. -->
+        <service
+            android:name=".WatchdogJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- After a reboot or an update of the app (system broadcasts only). -->
+        <receiver
+            android:name=".StartReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
