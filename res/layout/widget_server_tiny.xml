@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Small status widget: the logo and a state pill with the players online. -->
+<!-- Server widget at its smallest (about 1x1): the logo and a state pill with the players online. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="@drawable/w_card" android:gravity="center" android:orientation="vertical" android:padding="6dp">

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Messages widget at its smallest (about 1x1): the sender's initial (or the message icon) with the unread count. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/w_card" android:padding="6dp">
+    <FrameLayout android:layout_width="46dp" android:layout_height="46dp" android:layout_gravity="center" android:background="@drawable/w_avatar">
+        <TextView android:id="@+id/initial" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
+            android:textColor="@color/w_text" android:textSize="17sp" android:fontFamily="sans-serif-medium" android:visibility="gone" />
+        <ImageView android:id="@+id/icon" android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center"
+            android:src="@drawable/ic_w_message" android:importantForAccessibility="no" />
+    </FrameLayout>
+    <TextView android:id="@+id/badge" android:layout_width="wrap_content" android:layout_height="20dp" android:minWidth="20dp"
+            android:paddingStart="6dp" android:paddingEnd="6dp" android:gravity="center" android:background="@drawable/w_badge"
+            android:textColor="@color/w_on_primary" android:textSize="11sp" android:fontFamily="sans-serif-medium" android:visibility="gone" android:layout_gravity="top|end" />
+</FrameLayout>

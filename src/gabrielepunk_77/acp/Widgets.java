@@ -1,10 +1,12 @@
 /*
  * The home screen widgets of Gabrielepunk 77 ACP:
  * - Server (ServerWidget): state, players and start / stop / restart (stop and restart are confirmed first);
- * - Server status (StatusWidget): small, the state dot and the players online;
+ *   made small (about 1x1) it shows just the logo and the state pill, one row high its main action;
  * - Messages (MessagesWidget): unread messages and the newest one, tapping opens that chat;
  * - Quick actions (ActionsWidget): save the world, make it day, clear the weather.
- * Only the buttons the user's account may use are shown (the WCP says which in "can").
+ * Only the buttons the user's account may use are shown (the WCP says which in "can"). Every widget has a layout
+ * for each size range (the *_SIZES tables): Android 12+ switches between them by itself while it is resized, older
+ * versions get the one for the size the launcher reports.
  *
  * What they show comes from the WCP's /api/notifications answer ("server", "unread", "can"), kept in the "widgets"
  * preferences: NotifyService saves every answer of its open connection (so the widgets follow the server live
@@ -21,9 +23,13 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
+import android.util.ArrayMap;
+import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.Toast;
@@ -36,6 +42,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -48,7 +55,15 @@ final class Widgets {
     private static final String PREFS = "widgets";
     private static final String KEY_DATA = "data";   // the last "server", "unread" and "can" of the WCP (JSON)
     private static final String KEY_STATE = "state"; // ok, unknown (the WCP could not be reached) or signed_out
-    private static final Class<?>[] KINDS = {ServerWidget.class, StatusWidget.class, MessagesWidget.class, ActionsWidget.class};
+    private static final Class<?>[] KINDS = {ServerWidget.class, MessagesWidget.class, ActionsWidget.class};
+
+    // Layout variants: the smallest size (dp, width x height) each one needs. The biggest one that fits is shown.
+    private static final int SERVER_TINY = 0, SERVER_ROW = 1, SERVER_NARROW = 2, SERVER_FULL = 3;
+    private static final int MESSAGES_TINY = 0, MESSAGES_ROW = 1, MESSAGES_TALL = 2;
+    private static final int ACTIONS_ICONS = 0, ACTIONS_LABELS = 1, ACTIONS_COLUMN = 2;
+    static final int[][] SERVER_SIZES = {{40, 40}, {130, 40}, {110, 150}, {220, 150}};
+    static final int[][] MESSAGES_SIZES = {{40, 40}, {130, 40}, {130, 150}};
+    static final int[][] ACTIONS_SIZES = {{40, 40}, {210, 40}, {110, 150}};
     private static final int[] REFRESH_JOBS = {20, 21, 22};
     private static final long[] REFRESH_AFTER_MS = {4_000, 15_000, 45_000}; // after an action: see it happen
     private static final long MIN_AUTO_REFRESH_MS = 10_000;
@@ -271,15 +286,46 @@ final class Widgets {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         Data d = load(c);
         for (Class<?> kind : KINDS) {
-            int[] ids = m.getAppWidgetIds(new ComponentName(c, kind));
-            if (ids.length == 0) continue;
-            RemoteViews views;
-            if (kind == ServerWidget.class) views = server(c, d);
-            else if (kind == StatusWidget.class) views = status(c, d);
-            else if (kind == MessagesWidget.class) views = messages(c, d);
-            else views = actions(c, d);
-            m.updateAppWidget(ids, views);
+            for (int id : m.getAppWidgetIds(new ComponentName(c, kind))) m.updateAppWidget(id, views(c, m, id, kind, d));
         }
+    }
+
+    private static int[][] sizes(Class<?> kind) {
+        return kind == ServerWidget.class ? SERVER_SIZES : kind == MessagesWidget.class ? MESSAGES_SIZES : ACTIONS_SIZES;
+    }
+
+    /** All the size variants of a widget (Android 12+ picks the one that fits), or the one for its current size. */
+    private static RemoteViews views(Context c, AppWidgetManager m, int id, Class<?> kind, Data d) {
+        int[][] sizes = sizes(kind);
+        if (Build.VERSION.SDK_INT >= 31) {
+            Map<SizeF, RemoteViews> all = new ArrayMap<>();
+            for (int v = 0; v < sizes.length; v++) all.put(new SizeF(sizes[v][0], sizes[v][1]), build(c, kind, v, d));
+            return new RemoteViews(all);
+        }
+        Bundle o = m.getAppWidgetOptions(id); // portrait: the minimum width and the maximum height
+        int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
+        int fallback = kind == ServerWidget.class ? SERVER_FULL : kind == MessagesWidget.class ? MESSAGES_ROW : ACTIONS_LABELS;
+        return build(c, kind, pick(sizes, w, h, fallback), d);
+    }
+
+    /** The biggest variant that fits w x h dp; fallback when the launcher does not tell the size. */
+    static int pick(int[][] sizes, int w, int h, int fallback) {
+        if (w <= 0 || h <= 0) return fallback;
+        int best = 0;
+        for (int v = 0; v < sizes.length; v++) {
+            boolean fits = sizes[v][0] <= w && sizes[v][1] <= h;
+            if (fits && sizes[v][0] * sizes[v][1] >= sizes[best][0] * sizes[best][1]) best = v;
+        }
+        return best;
+    }
+
+    private static RemoteViews build(Context c, Class<?> kind, int variant, Data d) {
+        if (kind == ServerWidget.class) {
+            return variant == SERVER_TINY ? serverTiny(c, d) : variant == SERVER_ROW ? serverRow(c, d)
+                    : server(c, d, variant == SERVER_FULL);
+        }
+        if (kind == MessagesWidget.class) return messages(c, d, variant);
+        return actions(c, d, variant);
     }
 
     /** The state dot's color: the WCP's green / amber / red, grey when the WCP cannot say. */
@@ -310,8 +356,12 @@ final class Widgets {
         v.setTextViewText(R.id.state, text);
     }
 
-    private static RemoteViews server(Context c, Data d) {
+    /** The whole server widget (2x2 and bigger); narrow (not wide): the buttons show only their icons. */
+    private static RemoteViews server(Context c, Data d, boolean wide) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_server);
+        for (int label : new int[] {R.id.btn_start_label, R.id.btn_restart_label, R.id.btn_stop_label}) {
+            v.setViewVisibility(label, wide ? View.VISIBLE : View.GONE);
+        }
         boolean signedOut = "signed_out".equals(d.state), online = "online".equals(d.state), offline = "offline".equals(d.state);
         pill(c, v, d, stateText(c, d.state));
         v.setInt(R.id.refresh, "setColorFilter", c.getColor(R.color.w_text3));
@@ -352,17 +402,39 @@ final class Widgets {
         return v;
     }
 
-    private static RemoteViews status(Context c, Data d) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_status);
-        String text = "online".equals(d.state) && d.max > 0 ? d.online + "/" + d.max
+    private static String compactState(Context c, Data d) {
+        return "online".equals(d.state) && d.max > 0 ? d.online + "/" + d.max
                 : "signed_out".equals(d.state) ? c.getString(R.string.widget_sign_in) : stateText(c, d.state);
-        pill(c, v, d, text);
+    }
+
+    /** The server widget at its smallest (about 1x1): logo and state pill (the players when online). */
+    private static RemoteViews serverTiny(Context c, Data d) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_server_tiny);
+        pill(c, v, d, compactState(c, d));
         v.setOnClickPendingIntent(android.R.id.background, open(c, "signed_out".equals(d.state) ? null : "#/dashboard"));
         return v;
     }
 
-    private static RemoteViews messages(Context c, Data d) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_messages);
+    /** The server widget one row high: name, state pill and the main action that applies (start, or stop). */
+    private static RemoteViews serverRow(Context c, Data d) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_server_row);
+        boolean online = "online".equals(d.state);
+        pill(c, v, d, online && d.max > 0 ? stateText(c, d.state) + " · " + compactState(c, d) : compactState(c, d));
+        v.setOnClickPendingIntent(android.R.id.background, open(c, "signed_out".equals(d.state) ? null : "#/dashboard"));
+        boolean start = "offline".equals(d.state) && d.can.contains("server.start");
+        boolean stop = online && d.can.contains("server.stop");
+        v.setViewVisibility(R.id.action, start || stop ? View.VISIBLE : View.GONE);
+        v.setInt(R.id.action, "setBackgroundResource", start ? R.drawable.w_btn_primary : R.drawable.w_btn);
+        v.setImageViewResource(R.id.action_icon, start ? R.drawable.ic_w_play_primary : R.drawable.ic_w_stop);
+        if (stop) v.setInt(R.id.action_icon, "setColorFilter", c.getColor(R.color.w_red));
+        v.setOnClickPendingIntent(R.id.action, start ? broadcast(c, ServerWidget.class, ACTION_RUN, "start") : confirm(c, "stop"));
+        return v;
+    }
+
+    private static RemoteViews messages(Context c, Data d, int variant) {
+        int layout = variant == MESSAGES_TINY ? R.layout.widget_messages_tiny
+                : variant == MESSAGES_TALL ? R.layout.widget_messages_tall : R.layout.widget_messages;
+        RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         boolean signedOut = "signed_out".equals(d.state);
         boolean news = !signedOut && d.unread > 0 && d.lastName != null;
         String title = news ? (d.lastBoard ? c.getString(R.string.notify_board_title) : d.lastName) : c.getString(R.string.widget_messages);
@@ -371,8 +443,10 @@ final class Widgets {
         else if (!d.known) preview = c.getString(R.string.state_unknown);
         else if (news) preview = (d.lastBoard ? d.lastName + ": " : "") + NotifyService.messageText(c, d.lastText, d.lastPhotos, d.lastFiles);
         else preview = c.getString(R.string.widget_all_read);
-        v.setTextViewText(R.id.title, title);
-        v.setTextViewText(R.id.preview, preview);
+        if (variant != MESSAGES_TINY) { // the smallest one has only the picture and the count
+            v.setTextViewText(R.id.title, title);
+            v.setTextViewText(R.id.preview, preview);
+        }
         boolean initial = news && !d.lastBoard && !d.lastName.isEmpty();
         v.setViewVisibility(R.id.initial, initial ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.icon, initial ? View.GONE : View.VISIBLE);
@@ -385,8 +459,11 @@ final class Widgets {
         return v;
     }
 
-    private static RemoteViews actions(Context c, Data d) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_actions);
+    private static RemoteViews actions(Context c, Data d, int variant) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), variant == ACTIONS_COLUMN ? R.layout.widget_actions_column : R.layout.widget_actions);
+        if (variant == ACTIONS_ICONS) { // too narrow for the names
+            for (int label : new int[] {R.id.act_save_label, R.id.act_day_label, R.id.act_weather_label}) v.setViewVisibility(label, View.GONE);
+        }
         boolean signedOut = "signed_out".equals(d.state);
         boolean online = "online".equals(d.state);
         boolean save = !signedOut && d.can.contains("dashboard.save"), day = !signedOut && d.can.contains("dashboard.time"),

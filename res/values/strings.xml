@@ -62,9 +62,7 @@
     <!-- Home screen widgets -->
     <string name="server_name" translatable="false">Gabrielepunk 77</string>
     <string name="widget_server">Server</string>
-    <string name="widget_server_text">State, players and start / stop / restart</string>
-    <string name="widget_status">Server status</string>
-    <string name="widget_status_text">Small: is it online, how many players</string>
+    <string name="widget_server_text">State, players and start / stop / restart; small, just the state</string>
     <string name="widget_messages">Messages</string>
     <string name="widget_messages_text">Unread messages and the newest one</string>
     <string name="widget_actions">Quick actions</string>

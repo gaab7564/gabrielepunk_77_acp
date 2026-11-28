@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Server widget one row high (2x1 to 4x1): logo, name, state pill with the players, and its main action. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/w_card" android:gravity="center_vertical" android:orientation="horizontal"
+    android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="8dp" android:paddingBottom="8dp">
+    <ImageView android:layout_width="42dp" android:layout_height="42dp" android:src="@mipmap/ic_launcher" android:importantForAccessibility="no" />
+    <LinearLayout android:id="@+id/header" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
+        <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/server_name"
+            android:textColor="@color/w_text" android:textSize="15sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
+            <LinearLayout android:id="@+id/pill" android:layout_width="wrap_content" android:layout_height="22dp" android:layout_marginTop="4dp"
+                android:background="@drawable/w_pill" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="9dp">
+                <ImageView android:id="@+id/dot" android:layout_width="7dp" android:layout_height="7dp" android:src="@drawable/w_dot" android:importantForAccessibility="no" />
+                <TextView android:id="@+id/state" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="@string/state_online"
+                    android:textColor="@color/w_text2" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
+            </LinearLayout>
+    </LinearLayout>
+    <FrameLayout android:id="@+id/action" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginStart="10dp" android:background="@drawable/w_btn">
+        <ImageView android:id="@+id/action_icon" android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center"
+            android:src="@drawable/ic_w_stop" android:importantForAccessibility="no" />
+    </FrameLayout>
+</LinearLayout>
