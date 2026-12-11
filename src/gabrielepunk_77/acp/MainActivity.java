@@ -6,9 +6,11 @@
  * server each time, so when the site changes the app shows the new version on its own.
  * The app only adds what a browser tab would otherwise give: uploads (first asking whether
  * to pick a photo in the gallery or a file in the file manager), downloads (saved where the
- * user chooses, see DownloadService), the back button, an error screen when the WCP can't be
- * reached, and system bars colored like the page. It also hands the login session to NotifyService, which shows
- * phone notifications while the app is closed, and opens the page a notification points to.
+ * user chooses, see DownloadService), the back button, a screen saying the site is off when the WCP can't be
+ * reached (it tries again by itself), and system bars colored like the page. It also hands the login session to
+ * NotifyService, which shows phone notifications while the app is closed, opens the page a notification points to,
+ * and follows the site's language for its own texts (Lang). Its version is in the User-Agent
+ * ("Gabrielepunk77ACP/<version>"): the site tells when a newer one can be downloaded.
  */
 package gabrielepunk_77.acp;
 
@@ -16,11 +18,13 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -29,8 +33,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.MediaStore;
 import android.provider.Settings;
-import android.util.TypedValue;
-import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -48,17 +51,22 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Button;
+import android.webkit.WebViewRenderProcess;
+import android.webkit.WebViewRenderProcessClient;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.URLDecoder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -72,13 +80,16 @@ public final class MainActivity extends Activity {
     private static final int SAVE_REQUEST = 2;
     private static final int NOTIFY_REQUEST = 3;
     private static final long COLOR_POLL_MS = 1000;
+    private static final long LOAD_TIMEOUT_MS = 20_000; // a page still loading after this: the site is off
+    private static final long RETRY_MS = 6_000;         // offline screen: how often the site is tried again
+    private static final int PROBE_TIMEOUT_MS = 6_000;
     private static final String UI_PREFS = "ui"; // what the user was already asked
     /** What a notification may open (see NotifyService): a chat, the board and/or a page of the WCP. */
     private static final Pattern OPEN = Pattern.compile("(\\?(chat=([a-z0-9][a-z0-9_.-]{0,31})?|board=1))?(#/[a-z]{1,20})?");
 
     /**
-     * Returns "r,g,b|r,g,b": the colors the page shows at its top and bottom edge
-     * (translucent layers blended over the first opaque one), or "" for an edge without one.
+     * Returns "r,g,b|r,g,b|lang": the colors the page shows at its top and bottom edge (translucent layers blended
+     * over the first opaque one, or "" for an edge without one) and the page's language.
      */
     private static final String COLORS_JS = "(function(){"
             + "function parse(c){var m=/^color\\(srgb ([^)]+)\\)/.exec(c);if(m){var f=m[1].split(/[ \\/]+/).map(parseFloat);"
@@ -91,7 +102,7 @@ public final class MainActivity extends Activity {
             + "if(!layers.length||layers[layers.length-1][3]<1)return '';var r=[0,0,0];"
             + "for(var j=layers.length-1;j>=0;j--){var a=layers[j][3];for(var k=0;k<3;k++)r[k]=layers[j][k]*a+r[k]*(1-a);}"
             + "return r.map(Math.round).join(',');}"
-            + "return at(0)+'|'+at(innerHeight-1);})()";
+            + "return at(0)+'|'+at(innerHeight-1)+'|'+document.documentElement.lang;})()";
 
     /** Asks the page whether it handled the back button itself (a cancelable "appback" event). */
     private static final String BACK_JS = "(function(){var e=new Event('appback',{cancelable:true});"
@@ -99,12 +110,17 @@ public final class MainActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable colorPoll = this::pollColors;
+    private final Runnable loadTimeout = this::onLoadTimeout;
+    private final Runnable retryLoop = this::probe;
+    private final ExecutorService io = Executors.newSingleThreadExecutor(); // cookies and checks: never on this thread
 
     private LinearLayout root;
     private View topBar;
     private View bottomBar;
     private WebView web;
+    private FrameLayout page;
     private View errorView;
+    private Context text; // this activity in the site's language (Lang): every text of the app comes from it
 
     private boolean resumed;
     private boolean loadFailed;
@@ -118,6 +134,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        text = Lang.of(this);
         buildLayout();
         setupSystemBars();
         setupWebView();
@@ -154,7 +171,7 @@ public final class MainActivity extends Activity {
         NotifyService.setAppVisible(false);
         handler.removeCallbacks(colorPoll);
         web.onPause();
-        CookieManager.getInstance().flush(); // keep the login after the app is closed
+        io.execute(() -> CookieManager.getInstance().flush()); // keep the login after the app is closed (it may block)
         syncSession(web.getUrl());
         if (Widgets.any(this)) Widgets.refresh(this, true, null); // something may have changed in the app
         super.onPause();
@@ -170,6 +187,9 @@ public final class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacks(colorPoll);
+        handler.removeCallbacks(loadTimeout);
+        handler.removeCallbacks(retryLoop);
+        io.shutdown();
         if (fileCallback != null) fileCallback.onReceiveValue(null);
         web.destroy();
         super.onDestroy();
@@ -193,11 +213,11 @@ public final class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(background); // no white flash before the page paints in dark mode
+
+        page = new FrameLayout(this);
+        page.addView(web, new FrameLayout.LayoutParams(-1, -1));
         errorView = buildErrorView();
         errorView.setVisibility(View.GONE);
-
-        FrameLayout page = new FrameLayout(this);
-        page.addView(web, new FrameLayout.LayoutParams(-1, -1));
         page.addView(errorView, new FrameLayout.LayoutParams(-1, -1));
 
         root.addView(topBar, new LinearLayout.LayoutParams(-1, 0));
@@ -206,44 +226,40 @@ public final class MainActivity extends Activity {
         setContentView(root);
     }
 
-    /** Shown over the page when the WCP can't be loaded. */
+    /** The "site is off" screen, shown over the page while the WCP can't be loaded (screen_offline.xml). */
     private View buildErrorView() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER);
-        box.setBackgroundColor(getColor(R.color.background));
-        int pad = dp(32);
-        box.setPadding(pad, pad, pad, pad);
-        box.setClickable(true); // the WebView's own error page underneath stays untouchable
+        View view = LayoutInflater.from(text).inflate(R.layout.screen_offline, page, false);
+        view.findViewById(R.id.offline_retry).setOnClickListener(v -> retry());
+        return view;
+    }
 
-        TextView title = new TextView(this);
-        title.setText(R.string.error_title);
-        title.setTextColor(getColor(R.color.text));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
-        title.setGravity(Gravity.CENTER);
-
-        TextView text = new TextView(this);
-        text.setText(R.string.error_text);
-        text.setTextColor(getColor(R.color.text_secondary));
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        text.setGravity(Gravity.CENTER);
-        text.setPadding(0, dp(10), 0, dp(24));
-
-        Button retry = new Button(this);
-        retry.setText(R.string.retry);
-        retry.setOnClickListener(v -> retry());
-
-        box.addView(title, new LinearLayout.LayoutParams(-2, -2));
-        box.addView(text, new LinearLayout.LayoutParams(-2, -2));
-        box.addView(retry, new LinearLayout.LayoutParams(-2, -2));
-        return box;
+    /** The texts of the offline screen: the site is off, or this phone has no internet. */
+    private void describeOffline() {
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        boolean phoneOffline = cm != null && cm.getActiveNetwork() == null;
+        ((TextView) errorView.findViewById(R.id.offline_title)).setText(
+                text.getString(phoneOffline ? R.string.offline_phone_title : R.string.offline_title));
+        ((TextView) errorView.findViewById(R.id.offline_text)).setText(
+                text.getString(phoneOffline ? R.string.offline_phone_text : R.string.offline_text));
     }
 
     private void retry() {
         String url = web.getUrl();
         if (url == null || !isPanel(Uri.parse(url))) web.loadUrl(HOME);
         else web.reload();
+    }
+
+    /** The site's language changed: the app's own texts follow it. */
+    private void onLanguageChanged() {
+        text = Lang.of(this);
+        boolean shown = errorView.getVisibility() == View.VISIBLE;
+        page.removeView(errorView);
+        errorView = buildErrorView();
+        errorView.setVisibility(shown ? View.VISIBLE : View.GONE);
+        if (shown) describeOffline();
+        page.addView(errorView, new FrameLayout.LayoutParams(-1, -1));
+        NotifyService.languageChanged();
+        if (Widgets.any(this)) Widgets.updateAll(this);
     }
 
     // ------------------------------------------------------------------ system bars
@@ -298,7 +314,8 @@ public final class MainActivity extends Activity {
     private void onColors(String result) {
         if (result == null || result.length() < 2 || result.charAt(0) != '"') return;
         String[] parts = result.substring(1, result.length() - 1).split("\\|", -1);
-        if (parts.length != 2) return;
+        if (parts.length < 2) return;
+        if (parts.length > 2 && Lang.set(this, parts[2])) onLanguageChanged();
         int top = parseColor(parts[0], topColor);
         int bottom = parseColor(parts[1], bottomColor);
         if (top != topColor || bottom != bottomColor) applyColors(top, bottom, false);
@@ -369,7 +386,7 @@ public final class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setCacheMode(WebSettings.LOAD_DEFAULT); // the server's cache headers decide (static files: no-cache)
-        s.setUserAgentString(s.getUserAgentString() + " Gabrielepunk77ACP");
+        s.setUserAgentString(s.getUserAgentString() + " Gabrielepunk77ACP/" + NotifyService.version(this));
 
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
@@ -383,6 +400,23 @@ public final class MainActivity extends Activity {
             }
         });
         web.setDownloadListener((url, agent, disposition, mime, length) -> download(url, agent, disposition, mime));
+        if (Build.VERSION.SDK_INT >= 29) web.setWebViewRenderProcessClient(new RendererWatch());
+    }
+
+    /**
+     * Android 10+: a page that stops responding (its renderer stuck) would make Android show "the app isn't
+     * responding"; it is ended instead, and onRenderProcessGone opens the app again.
+     */
+    private static final class RendererWatch extends WebViewRenderProcessClient {
+        @Override
+        public void onRenderProcessUnresponsive(WebView view, WebViewRenderProcess renderer) {
+            if (renderer != null) renderer.terminate();
+        }
+
+        @Override
+        public void onRenderProcessResponsive(WebView view, WebViewRenderProcess renderer) {
+            // fine again
+        }
     }
 
     private static boolean isPanel(Uri uri) {
@@ -403,11 +437,14 @@ public final class MainActivity extends Activity {
         @Override
         public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
             loadFailed = false;
+            handler.removeCallbacks(loadTimeout);
+            handler.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
         }
 
         @Override
         public void onPageFinished(WebView view, String url) {
-            if (!loadFailed) errorView.setVisibility(View.GONE);
+            handler.removeCallbacks(loadTimeout);
+            if (!loadFailed) hideError();
             handler.post(colorPoll);
             syncSession(url);
         }
@@ -431,18 +468,73 @@ public final class MainActivity extends Activity {
         }
     }
 
+    /** A stopped PC can leave the page loading for minutes: after LOAD_TIMEOUT_MS it counts as off. */
+    private void onLoadTimeout() {
+        showError();
+        web.stopLoading();
+    }
+
+    /** Shows the offline screen (with a short fade) and starts trying the site again by itself. */
     private void showError() {
         loadFailed = true;
-        errorView.setVisibility(View.VISIBLE);
+        handler.removeCallbacks(loadTimeout);
+        describeOffline();
+        if (errorView.getVisibility() != View.VISIBLE) {
+            errorView.setAlpha(0f);
+            errorView.setVisibility(View.VISIBLE);
+            errorView.animate().alpha(1f).setDuration(220).start();
+            View card = errorView.findViewById(R.id.offline_card);
+            card.setTranslationY(dp(12));
+            card.animate().translationY(0).setDuration(320).start();
+        }
         int background = getColor(R.color.background);
         applyColors(background, background, false);
+        handler.removeCallbacks(retryLoop);
+        handler.postDelayed(retryLoop, RETRY_MS);
+    }
+
+    private void hideError() {
+        handler.removeCallbacks(retryLoop);
+        if (errorView.getVisibility() != View.VISIBLE) return;
+        errorView.animate().alpha(0f).setDuration(200).withEndAction(() -> {
+            errorView.setVisibility(View.GONE);
+            errorView.setAlpha(1f);
+        }).start();
+    }
+
+    /** Offline screen: asks the WCP (in the background) whether it answers again; if so, the page is loaded again. */
+    private void probe() {
+        if (errorView.getVisibility() != View.VISIBLE || isFinishing()) return;
+        String agent = NotifyService.agent(this);
+        io.execute(() -> {
+            boolean up = false;
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(HOME + "api/session").openConnection();
+                c.setConnectTimeout(PROBE_TIMEOUT_MS);
+                c.setReadTimeout(PROBE_TIMEOUT_MS);
+                c.setRequestProperty("User-Agent", agent);
+                up = c.getResponseCode() == 200;
+                c.disconnect();
+            } catch (java.io.IOException | RuntimeException e) {
+                up = false;
+            }
+            boolean answered = up;
+            handler.post(() -> {
+                if (errorView.getVisibility() != View.VISIBLE || isFinishing()) return;
+                if (answered) retry();
+                else {
+                    describeOffline();
+                    handler.postDelayed(retryLoop, RETRY_MS);
+                }
+            });
+        });
     }
 
     private void openExternally(Uri uri) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, uri));
         } catch (ActivityNotFoundException e) {
-            toast(getString(R.string.no_app));
+            toast(text.getString(R.string.no_app));
         }
     }
 
@@ -455,18 +547,25 @@ public final class MainActivity extends Activity {
         return HOME + open;
     }
 
-    /** Gives NotifyService the current login: signed out = no notifications, signed in = start them. */
+    /** Gives NotifyService the current login: signed out = no notifications, signed in = start them. Reading the
+     *  cookies may wait for the WebView, so it runs in the background. */
     private void syncSession(String url) {
         if (url == null || !isPanel(Uri.parse(url))) return;
-        String cookie = CookieManager.getInstance().getCookie(HOME);
-        if (cookie == null || !cookie.contains(NotifyService.SESSION_COOKIE)) {
-            NotifyService.saveSession(this, null);
-            return;
-        }
-        if ("/login".equals(Uri.parse(url).getPath())) return; // signing in or choosing a password: not yet
-        NotifyService.saveSession(this, cookie);
-        if (resumed) askForNotifications();
-        NotifyService.start(this);
+        boolean signingIn = "/login".equals(Uri.parse(url).getPath()); // signing in or choosing a password: not yet
+        Context app = getApplicationContext();
+        io.execute(() -> {
+            String cookie = CookieManager.getInstance().getCookie(HOME);
+            if (cookie == null || !cookie.contains(NotifyService.SESSION_COOKIE)) {
+                NotifyService.saveSession(app, null);
+                return;
+            }
+            if (signingIn) return;
+            NotifyService.saveSession(app, cookie);
+            NotifyService.start(app);
+            handler.post(() -> {
+                if (resumed && !isFinishing()) askForNotifications();
+            });
+        });
     }
 
     private SharedPreferences uiPrefs() {
@@ -498,7 +597,7 @@ public final class MainActivity extends Activity {
         try {
             startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                     Uri.parse("package:" + getPackageName())));
-            toast(getString(R.string.background_why));
+            toast(text.getString(R.string.background_why));
         } catch (ActivityNotFoundException e) {
             // some phones have no such screen
         }
@@ -552,7 +651,7 @@ public final class MainActivity extends Activity {
             openFiles(types, multiple);
             return true;
         }
-        Ui.chooseUpload(this, () -> openPhotos(multiple), () -> openFiles(types, multiple), () -> giveFiles(null));
+        Ui.chooseUpload(text, () -> openPhotos(multiple), () -> openFiles(types, multiple), () -> giveFiles(null));
         return true;
     }
 
@@ -594,7 +693,7 @@ public final class MainActivity extends Activity {
         }
         if (!startForFiles(gallery) && !startForFiles(picker)) {
             giveFiles(null);
-            toast(getString(R.string.no_app));
+            toast(text.getString(R.string.no_app));
         }
     }
 
@@ -606,7 +705,7 @@ public final class MainActivity extends Activity {
         if (multiple) files.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         if (!startForFiles(files)) {
             giveFiles(null);
-            toast(getString(R.string.no_app));
+            toast(text.getString(R.string.no_app));
         }
     }
 
@@ -652,7 +751,7 @@ public final class MainActivity extends Activity {
     private void download(String url, String agent, String disposition, String mime) {
         Uri uri = Uri.parse(url);
         if (!isPanel(uri)) { // blob:, data: or another site: nothing we can fetch safely
-            toast(getString(R.string.download_failed));
+            toast(text.getString(R.string.download_failed));
             return;
         }
         String name = fileName(url, disposition, mime);
@@ -664,7 +763,7 @@ public final class MainActivity extends Activity {
             startActivityForResult(save, SAVE_REQUEST);
         } catch (ActivityNotFoundException e) {
             pendingDownload = null;
-            toast(getString(R.string.no_app));
+            toast(text.getString(R.string.no_app));
         }
     }
 
@@ -681,9 +780,9 @@ public final class MainActivity extends Activity {
         }
         try {
             DownloadService.start(this, d[0], CookieManager.getInstance().getCookie(d[0]), d[1], target, d[3], d[2]);
-            toast(getString(R.string.download_started, d[3]));
+            toast(text.getString(R.string.download_started, d[3]));
         } catch (RuntimeException e) {
-            toast(getString(R.string.download_failed));
+            toast(text.getString(R.string.download_failed));
         }
     }
 

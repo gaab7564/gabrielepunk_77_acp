@@ -83,9 +83,9 @@ public final class DownloadService extends Service {
         super.onCreate();
         manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, getString(R.string.channel_downloads),
+            NotificationChannel ch = new NotificationChannel(CHANNEL, Lang.of(this).getString(R.string.channel_downloads),
                     NotificationManager.IMPORTANCE_LOW);
-            ch.setDescription(getString(R.string.channel_downloads_text));
+            ch.setDescription(Lang.of(this).getString(R.string.channel_downloads_text));
             manager.createNotificationChannel(ch);
         }
     }
@@ -186,9 +186,9 @@ public final class DownloadService extends Service {
             int status = c.getResponseCode();
             answered = true;
             if (status != 200) {
-                throw new Failure(status == 401 ? getString(R.string.widget_err_session)
-                        : status == 403 || status == 404 ? getString(R.string.widget_err_forbidden)
-                        : getString(R.string.widget_err_other, "HTTP " + status));
+                throw new Failure(status == 401 ? Lang.of(this).getString(R.string.widget_err_session)
+                        : status == 403 || status == 404 ? Lang.of(this).getString(R.string.widget_err_forbidden)
+                        : Lang.of(this).getString(R.string.widget_err_other, "HTTP " + status));
             }
             long total = c.getContentLengthLong();
             long done = 0, shown = 0;
@@ -210,8 +210,8 @@ public final class DownloadService extends Service {
             if (cancelled) throw new IOException("cancelled");
             if (total >= 0 && done != total) throw new IOException("incomplete");
         } catch (IOException | RuntimeException e) {
-            error = e instanceof Failure ? e.getMessage() : !answered ? getString(R.string.widget_err_network)
-                    : getString(R.string.widget_err_other, String.valueOf(e.getMessage()));
+            error = e instanceof Failure ? e.getMessage() : !answered ? Lang.of(this).getString(R.string.widget_err_network)
+                    : Lang.of(this).getString(R.string.widget_err_other, String.valueOf(e.getMessage()));
             try {
                 DocumentsContract.deleteDocument(resolver, job.target); // no half-written file left
             } catch (Exception ignored) {
@@ -232,7 +232,7 @@ public final class DownloadService extends Service {
         Notification.Builder b = builder()
                 .setSmallIcon(ok ? android.R.drawable.stat_sys_download_done : android.R.drawable.stat_notify_error)
                 .setContentTitle(getString(ok ? R.string.download_done : R.string.download_error, job.name))
-                .setContentText(ok ? getString(R.string.download_done_text) : error)
+                .setContentText(ok ? Lang.of(this).getString(R.string.download_done_text) : error)
                 .setAutoCancel(true);
         if (ok) {
             Intent view = new Intent(Intent.ACTION_VIEW).setDataAndType(job.target, job.type)
@@ -250,12 +250,12 @@ public final class DownloadService extends Service {
         int percent = total > 0 ? (int) (done * 100 / total) : 0;
         return builder()
                 .setSmallIcon(android.R.drawable.stat_sys_download)
-                .setContentTitle(getString(R.string.download_progress, name == null ? "" : name))
+                .setContentTitle(Lang.of(this).getString(R.string.download_progress, name == null ? "" : name))
                 .setProgress(100, percent, total <= 0)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
-                .addAction(new Notification.Action.Builder(null, getString(R.string.download_cancel), cancelIntent).build())
+                .addAction(new Notification.Action.Builder(null, Lang.of(this).getString(R.string.download_cancel), cancelIntent).build())
                 .build();
     }
 

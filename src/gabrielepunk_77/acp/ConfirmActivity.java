@@ -5,6 +5,7 @@
 package gabrielepunk_77.acp;
 
 import android.app.Activity;
+import android.content.Context;
 import android.os.Bundle;
 
 public final class ConfirmActivity extends Activity {
@@ -19,11 +20,12 @@ public final class ConfirmActivity extends Activity {
         }
         boolean stop = "stop".equals(action);
         int players = Widgets.playersOnline(this);
-        Ui.confirm(this, stop ? R.drawable.ic_w_stop : R.drawable.ic_w_restart,
-                getString(stop ? R.string.confirm_stop : R.string.confirm_restart),
-                players > 0 ? getResources().getQuantityString(R.plurals.confirm_players, players, players)
-                        : getString(R.string.confirm_nobody),
-                getString(stop ? R.string.widget_stop : R.string.widget_restart), stop,
+        Context t = Lang.of(this); // texts in the site's language
+        Ui.confirm(t, stop ? R.drawable.ic_w_stop : R.drawable.ic_w_restart,
+                t.getString(stop ? R.string.confirm_stop : R.string.confirm_restart),
+                players > 0 ? t.getResources().getQuantityString(R.plurals.confirm_players, players, players)
+                        : t.getString(R.string.confirm_nobody),
+                t.getString(stop ? R.string.widget_stop : R.string.widget_restart), stop,
                 () -> Widgets.run(getApplicationContext(), action, null), this::finish);
     }
 }

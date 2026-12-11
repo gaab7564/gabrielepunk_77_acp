@@ -132,13 +132,7 @@ public final class NotifyService extends Service {
 
     /** The User-Agent of the app's own requests (not the WebView's). */
     static String agent(Context c) {
-        String version;
-        try {
-            version = versionName(c);
-        } catch (PackageManager.NameNotFoundException e) {
-            version = "?";
-        }
-        return "Gabrielepunk77ACP/" + version + " (Android " + Build.VERSION.RELEASE + ")";
+        return "Gabrielepunk77ACP/" + version(c) + " (Android " + Build.VERSION.RELEASE + ")";
     }
 
     @SuppressWarnings("deprecation")
@@ -146,8 +140,18 @@ public final class NotifyService extends Service {
         return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
     }
 
+    /** The app's version ("2.0"): the site compares it with the newest one published. */
+    static String version(Context c) {
+        try {
+            return versionName(c);
+        } catch (PackageManager.NameNotFoundException e) {
+            return "0";
+        }
+    }
+
     /** The text of a message, with its photos and files ("📷 2 photos · text"); only them if there is no text. */
-    static String messageText(Context c, String text, int photos, int files) {
+    static String messageText(Context context, String text, int photos, int files) {
+        Context c = Lang.of(context);
         List<String> parts = new ArrayList<>();
         if (photos > 0) parts.add("📷 " + c.getResources().getQuantityString(R.plurals.notify_photos, photos, photos));
         if (files > 0) parts.add("📎 " + c.getResources().getQuantityString(R.plurals.notify_files, files, files));
@@ -390,8 +394,8 @@ public final class NotifyService extends Service {
         Widgets.setState(this, "signed_out");
         Widgets.updateAll(this);
         if (!appVisible) {
-            post(CH_ACCOUNT, CH_ACCOUNT, getString(R.string.notify_signed_out_title),
-                    getString(R.string.notify_signed_out_text), null, 0, null);
+            post(CH_ACCOUNT, CH_ACCOUNT, text().getString(R.string.notify_signed_out_title),
+                    text().getString(R.string.notify_signed_out_text), null, 0, null);
         }
         stopSelf();
     }
@@ -407,6 +411,23 @@ public final class NotifyService extends Service {
     }
 
     // ------------------------------------------------------------------ notifications
+
+    /** This service's texts, in the language chosen in the site (see Lang). */
+    private Context text() {
+        return Lang.of(this);
+    }
+
+    /** The site's language changed: channel names and the permanent notification follow it. */
+    static void languageChanged() {
+        NotifyService s = instance;
+        if (s == null) return;
+        try {
+            s.createChannels();
+            s.manager.notify(ID_CONNECTION, s.connectionNotification(s.connected == null || s.connected));
+        } catch (RuntimeException e) {
+            // only texts: they follow at the next start
+        }
+    }
 
     /** Posts what is new (unless the app is on screen) and removes what was read or decided elsewhere. */
     private synchronized void show(Feed.Result r) {
@@ -484,22 +505,22 @@ public final class NotifyService extends Service {
         }
         for (Feed.Item it : items) {
             String body = messageText(this, it.text, it.photos, it.files);
-            list.addLast(board ? getString(R.string.notify_board_line, it.name, body) : body);
+            list.addLast(board ? text().getString(R.string.notify_board_line, it.name, body) : body);
             while (list.size() > LINES_KEPT) list.removeFirst();
         }
         Feed.Item last = items.get(items.size() - 1);
         Integer unread = board ? Integer.valueOf(r.board) : r.chats.get(last.peer);
         int count = Math.max(unread == null ? 0 : unread, items.size());
-        String title = board ? getString(R.string.notify_board_title) : last.name;
+        String title = board ? text().getString(R.string.notify_board_title) : last.name;
         String lastBody = messageText(this, last.text, last.photos, last.files);
-        String text = board ? getString(R.string.notify_board_line, last.name, lastBody) : lastBody;
+        String text = board ? text().getString(R.string.notify_board_line, last.name, lastBody) : lastBody;
         String open = board ? "?board=1" : "?chat=" + last.peer;
         Notification.Builder b = builder(CH_MESSAGES, title, text, open, (long) (last.t * 1000));
         b.setCategory(Notification.CATEGORY_MESSAGE);
         if (count > 1 && list.size() > 1) {
             Notification.InboxStyle style = new Notification.InboxStyle();
             for (CharSequence line : list) style.addLine(line);
-            style.setSummaryText(getResources().getQuantityString(R.plurals.notify_unread, count, count));
+            style.setSummaryText(text().getResources().getQuantityString(R.plurals.notify_unread, count, count));
             b.setStyle(style).setNumber(count);
         } else {
             b.setStyle(new Notification.BigTextStyle().bigText(text));
@@ -509,24 +530,24 @@ public final class NotifyService extends Service {
 
     private void showRequest(Feed.Item it) {
         String text = "rename".equals(it.what)
-                ? getString(R.string.notify_request_rename, it.name, it.newName)
-                : getResources().getQuantityString(R.plurals.notify_request_rights, it.count, it.name, it.count);
-        post(CH_REQUESTS, "request:" + it.id, getString(R.string.notify_request_title), text, "#/requests",
+                ? text().getString(R.string.notify_request_rename, it.name, it.newName)
+                : text().getResources().getQuantityString(R.plurals.notify_request_rights, it.count, it.name, it.count);
+        post(CH_REQUESTS, "request:" + it.id, text().getString(R.string.notify_request_title), text, "#/requests",
                 it.t, null);
     }
 
     private void showDecision(Feed.Item it) {
         boolean approved = "approved".equals(it.state);
-        String title = getString(approved ? R.string.notify_approved_title : R.string.notify_rejected_title);
-        String text = "rename".equals(it.what) ? getString(R.string.notify_decision_rename)
-                : getString(R.string.notify_decision_rights);
-        String by = it.byName != null ? getString(R.string.notify_decided_by, it.byName) : null;
+        String title = text().getString(approved ? R.string.notify_approved_title : R.string.notify_rejected_title);
+        String text = "rename".equals(it.what) ? text().getString(R.string.notify_decision_rename)
+                : text().getString(R.string.notify_decision_rights);
+        String by = it.byName != null ? text().getString(R.string.notify_decided_by, it.byName) : null;
         post(CH_REQUESTS, "decision:" + it.id, title, text, "#/profile", it.t, by);
     }
 
     private void showServerStart(Feed.Item it) {
-        String text = it.by != null ? getString(R.string.notify_server_by, it.by) : getString(R.string.notify_server_text);
-        post(CH_SERVER, "server", getString(R.string.notify_server_title), text, "#/dashboard", it.t, null);
+        String text = it.by != null ? text().getString(R.string.notify_server_by, it.by) : text().getString(R.string.notify_server_text);
+        post(CH_SERVER, "server", text().getString(R.string.notify_server_title), text, "#/dashboard", it.t, null);
     }
 
     /** Removes notifications of messages read and requests decided meanwhile (on any device). */
@@ -582,11 +603,12 @@ public final class NotifyService extends Service {
         return b;
     }
 
+    /** The permanent notification: just the app's name (in its header); expanded, what it is doing. */
     private Notification connectionNotification(boolean ok) {
         Notification.Builder b = newBuilder(CH_CONNECTION)
                 .setSmallIcon(R.drawable.ic_notify)
-                .setContentTitle(getString(R.string.notify_connection_title))
-                .setContentText(getString(ok ? R.string.notify_connection_ok : R.string.notify_connection_retry))
+                .setStyle(new Notification.BigTextStyle()
+                        .bigText(text().getString(ok ? R.string.notify_connection_ok : R.string.notify_connection_retry)))
                 .setOngoing(true)
                 .setShowWhen(false)
                 .setContentIntent(openApp(null));
@@ -624,8 +646,8 @@ public final class NotifyService extends Service {
     }
 
     private void channel(String id, int name, int description, int importance) {
-        NotificationChannel ch = new NotificationChannel(id, getString(name), importance);
-        ch.setDescription(getString(description));
+        NotificationChannel ch = new NotificationChannel(id, text().getString(name), importance);
+        ch.setDescription(text().getString(description));
         if (importance == NotificationManager.IMPORTANCE_MIN) ch.setShowBadge(false);
         manager.createNotificationChannel(ch);
     }

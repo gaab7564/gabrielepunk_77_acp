@@ -2,9 +2,7 @@
 <!-- Italian texts. -->
 <resources>
     <string name="app_name">Gabrielepunk 77 ACP</string>
-    <string name="error_title">Impossibile raggiungere Gabrielepunk 77 WCP</string>
-    <string name="error_text">Controlla la connessione a internet. Il WCP potrebbe anche essere spento o in riavvio.</string>
-    <string name="retry">Riprova</string>
+    <string name="retry">Riprova ora</string>
     <string name="download_started">Download di %1$s avviato</string>
     <string name="download_failed">Impossibile scaricare questo file.</string>
     <string name="no_app">Nessuna app può aprire questo link.</string>
@@ -21,7 +19,6 @@
     <string name="channel_account_text">Quando devi accedere di nuovo</string>
     <string name="channel_connection">Connessione in background</string>
     <string name="channel_connection_text">Notifica fissa che Android richiede per ricevere le notifiche ad app chiusa. Puoi nasconderla.</string>
-    <string name="notify_connection_title">Notifiche attive</string>
     <string name="notify_connection_ok">In attesa di messaggi, richieste e avvii del server</string>
     <string name="notify_connection_retry">Impossibile raggiungere Gabrielepunk 77 WCP, nuovo tentativo in corso</string>
     <string name="notify_board_title">Annunci</string>
@@ -129,4 +126,9 @@
     <string name="widget_hint_starting">Si potrà entrare appena avrà finito di caricare.</string>
     <string name="widget_hint_stopping">Salvataggio del mondo e disconnessione dei giocatori.</string>
     <string name="widget_sign_in">Accedi</string>
+    <string name="offline_title">Gabrielepunk 77 WCP è spento</string>
+    <string name="offline_text">Il computer che ospita il sito potrebbe essere spento o senza internet, per esempio dopo un\'interruzione di corrente. L\'app lo riapre da sola appena risponde.</string>
+    <string name="offline_waiting">Riprovo ogni pochi secondi…</string>
+    <string name="offline_phone_title">Nessuna connessione a internet</string>
+    <string name="offline_phone_text">Questo telefono è offline. Gabrielepunk 77 WCP si riapre da solo appena torna la connessione.</string>
 </resources>

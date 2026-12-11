@@ -2,7 +2,7 @@
  * The home screen widgets of Gabrielepunk 77 ACP:
  * - Server (ServerWidget): state, players and start / stop / restart (stop and restart are confirmed first);
  *   made small (about 1x1) it shows just the logo and the state pill, one row high its main action;
- * - Messages (MessagesWidget): unread messages and the newest one, tapping opens that chat;
+ * - Messages (MessagesWidget): unread messages and the newest one with its sender's picture, tapping opens that chat;
  * - Quick actions (ActionsWidget): save the world, make it day, clear the weather.
  * Only the buttons the user's account may use are shown (the WCP says which in "can"). Every widget has a layout
  * for each size range (the *_SIZES tables): Android 12+ switches between them by itself while it is resized, older
@@ -11,7 +11,8 @@
  * What they show comes from the WCP's /api/notifications answer ("server", "unread", "can"), kept in the "widgets"
  * preferences: NotifyService saves every answer of its open connection (so the widgets follow the server live
  * while notifications are on), and the widgets ask for it themselves when added, every 30 minutes, with their
- * refresh button and a few times after one of their actions.
+ * refresh button and a few times after one of their actions. Their texts are in the language chosen in the site
+ * (Lang): every text is set here, because the launcher would show the layouts' own texts in the phone's language.
  */
 package gabrielepunk_77.acp;
 
@@ -23,6 +24,12 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.BitmapShader;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Shader;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -38,7 +45,13 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -55,6 +68,10 @@ final class Widgets {
     private static final String PREFS = "widgets";
     private static final String KEY_DATA = "data";   // the last "server", "unread" and "can" of the WCP (JSON)
     private static final String KEY_STATE = "state"; // ok, unknown (the WCP could not be reached) or signed_out
+    private static final String KEY_AVATAR = "avatar"; // address of the picture saved in AVATAR_FILE
+    private static final String AVATAR_FILE = "widget_avatar.png";
+    private static final int AVATAR_PX = 128;
+    private static final int AVATAR_MAX_BYTES = 4 * 1024 * 1024;
     private static final Class<?>[] KINDS = {ServerWidget.class, MessagesWidget.class, ActionsWidget.class};
 
     // Layout variants: the smallest size (dp, width x height) each one needs. The biggest one that fits is shown.
@@ -87,6 +104,7 @@ final class Widgets {
         String lastName;
         String lastPeer;
         String lastText = "";
+        String lastAvatar;          // address of the sender's picture on the WCP, or null
         boolean lastBoard;
         int lastPhotos;
         int lastFiles;
@@ -98,12 +116,74 @@ final class Widgets {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    /** Saves a new answer of the WCP; false if it is the same as the last one (nothing to redraw). */
+    /** Saves a new answer of the WCP (and the picture of the newest message's sender, downloaded here: call it off
+     *  the main thread); false if it is the same as the last one (nothing to redraw). */
     static boolean save(Context c, String json) {
         SharedPreferences p = prefs(c);
         if (json.equals(p.getString(KEY_DATA, null)) && "ok".equals(p.getString(KEY_STATE, null))) return false;
         p.edit().putString(KEY_DATA, json).putString(KEY_STATE, "ok").apply();
+        Data d = load(c);
+        if (d.lastAvatar != null) saveAvatar(c, d.lastAvatar);
         return true;
+    }
+
+    // ------------------------------------------------------------------ the sender's picture
+
+    /** Downloads a profile picture of the WCP (signed in with the app's session) and keeps it round, unless it is the
+     *  one already saved. A picture that cannot be loaded leaves the initial in its place. */
+    private static void saveAvatar(Context c, String address) {
+        File file = new File(c.getCacheDir(), AVATAR_FILE);
+        SharedPreferences p = prefs(c);
+        if (address.equals(p.getString(KEY_AVATAR, null)) && file.isFile()) return;
+        String cookie = NotifyService.cookie(c);
+        if (cookie == null || !address.startsWith("/api/avatar/")) return;
+        try {
+            HttpURLConnection http = (HttpURLConnection) new URL(NotifyService.HOME + address.substring(1)).openConnection();
+            http.setConnectTimeout(15_000);
+            http.setReadTimeout(15_000);
+            http.setInstanceFollowRedirects(false);
+            http.setRequestProperty("Cookie", cookie);
+            http.setRequestProperty("User-Agent", NotifyService.agent(c));
+            http.setRequestProperty("X-Requested-With", "panel");
+            if (http.getResponseCode() != 200) return;
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            try (InputStream in = http.getInputStream()) {
+                byte[] buffer = new byte[8192];
+                int n;
+                while ((n = in.read(buffer)) > 0) {
+                    bytes.write(buffer, 0, n);
+                    if (bytes.size() > AVATAR_MAX_BYTES) return;
+                }
+            }
+            Bitmap picture = BitmapFactory.decodeByteArray(bytes.toByteArray(), 0, bytes.size());
+            if (picture == null) return;
+            Bitmap round = round(picture);
+            File part = new File(c.getCacheDir(), AVATAR_FILE + ".part");
+            try (FileOutputStream out = new FileOutputStream(part)) {
+                round.compress(Bitmap.CompressFormat.PNG, 100, out);
+            }
+            if (part.renameTo(file)) p.edit().putString(KEY_AVATAR, address).apply();
+        } catch (IOException | RuntimeException e) {
+            // no picture this time: the initial is shown
+        }
+    }
+
+    /** The middle square of a picture, round, AVATAR_PX wide. */
+    private static Bitmap round(Bitmap source) {
+        int side = Math.min(source.getWidth(), source.getHeight());
+        Bitmap square = Bitmap.createBitmap(source, (source.getWidth() - side) / 2, (source.getHeight() - side) / 2, side, side);
+        Bitmap scaled = Bitmap.createScaledBitmap(square, AVATAR_PX, AVATAR_PX, true);
+        Bitmap out = Bitmap.createBitmap(AVATAR_PX, AVATAR_PX, Bitmap.Config.ARGB_8888);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setShader(new BitmapShader(scaled, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+        new Canvas(out).drawCircle(AVATAR_PX / 2f, AVATAR_PX / 2f, AVATAR_PX / 2f, paint);
+        return out;
+    }
+
+    /** The saved picture of this sender, or null. */
+    private static Bitmap avatar(Context c, String address) {
+        if (address == null || !address.equals(prefs(c).getString(KEY_AVATAR, null))) return null;
+        return BitmapFactory.decodeFile(new File(c.getCacheDir(), AVATAR_FILE).getPath());
     }
 
     /** "unknown" (WCP not reachable: the last data stays) or "signed_out" (the data goes). */
@@ -137,6 +217,7 @@ final class Widgets {
                         d.lastName = last.isNull("name") ? null : last.optString("name", null);
                         d.lastPeer = last.isNull("peer") ? null : last.optString("peer", null);
                         d.lastText = last.isNull("text") ? "" : last.optString("text", "");
+                        d.lastAvatar = last.isNull("avatar") ? null : last.optString("avatar", null);
                         d.lastBoard = last.optBoolean("board", false);
                         d.lastPhotos = last.optInt("photos", 0);
                         d.lastFiles = last.optInt("files", 0);
@@ -229,7 +310,8 @@ final class Widgets {
                     }
                     a = new PanelApi(NotifyService.HOME, NotifyService.agent(c)).post(cookie, path, body);
                 }
-                toast(c, a.ok() ? doneText(c, action) : errorText(c, a.error));
+                Context text = Lang.of(c);
+                toast(c, a.ok() ? doneText(text, action) : errorText(text, a.error));
                 lastRefresh = 0;
                 refresh(c, false, null);
                 if (a.ok()) scheduleRefreshes(c);
@@ -281,12 +363,13 @@ final class Widgets {
 
     // ------------------------------------------------------------------ drawing
 
-    /** Redraws every widget from the saved data (no network). */
-    static void updateAll(Context c) {
-        AppWidgetManager m = AppWidgetManager.getInstance(c);
+    /** Redraws every widget from the saved data (no network), with texts in the site's language. */
+    static void updateAll(Context context) {
+        AppWidgetManager m = AppWidgetManager.getInstance(context);
+        Context c = Lang.of(context.getApplicationContext());
         Data d = load(c);
         for (Class<?> kind : KINDS) {
-            for (int id : m.getAppWidgetIds(new ComponentName(c, kind))) m.updateAppWidget(id, views(c, m, id, kind, d));
+            for (int id : m.getAppWidgetIds(new ComponentName(context, kind))) m.updateAppWidget(id, views(c, m, id, kind, d));
         }
     }
 
@@ -362,6 +445,11 @@ final class Widgets {
         for (int label : new int[] {R.id.btn_start_label, R.id.btn_restart_label, R.id.btn_stop_label}) {
             v.setViewVisibility(label, wide ? View.VISIBLE : View.GONE);
         }
+        v.setTextViewText(R.id.btn_start_label, c.getString(R.string.widget_start));
+        v.setTextViewText(R.id.btn_restart_label, c.getString(R.string.widget_restart));
+        v.setTextViewText(R.id.btn_stop_label, c.getString(R.string.widget_stop));
+        v.setTextViewText(R.id.count_label, c.getString(R.string.widget_players_label));
+        v.setContentDescription(R.id.refresh, c.getString(R.string.widget_refresh));
         boolean signedOut = "signed_out".equals(d.state), online = "online".equals(d.state), offline = "offline".equals(d.state);
         pill(c, v, d, stateText(c, d.state));
         v.setInt(R.id.refresh, "setColorFilter", c.getColor(R.color.w_text3));
@@ -447,9 +535,13 @@ final class Widgets {
             v.setTextViewText(R.id.title, title);
             v.setTextViewText(R.id.preview, preview);
         }
-        boolean initial = news && !d.lastBoard && !d.lastName.isEmpty();
+        // Who wrote the newest message: their picture, else their initial; the message icon when there is none.
+        Bitmap picture = news ? avatar(c, d.lastAvatar) : null;
+        boolean initial = picture == null && news && !d.lastName.isEmpty();
+        v.setViewVisibility(R.id.avatar, picture != null ? View.VISIBLE : View.GONE);
+        if (picture != null) v.setImageViewBitmap(R.id.avatar, picture);
         v.setViewVisibility(R.id.initial, initial ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.icon, initial ? View.GONE : View.VISIBLE);
+        v.setViewVisibility(R.id.icon, picture == null && !initial ? View.VISIBLE : View.GONE);
         if (initial) v.setTextViewText(R.id.initial, d.lastName.substring(0, 1).toUpperCase(java.util.Locale.ROOT));
         v.setImageViewResource(R.id.icon, !signedOut && d.known && d.unread == 0 ? R.drawable.ic_w_check : R.drawable.ic_w_message);
         v.setViewVisibility(R.id.badge, news ? View.VISIBLE : View.GONE);
@@ -464,6 +556,9 @@ final class Widgets {
         if (variant == ACTIONS_ICONS) { // too narrow for the names
             for (int label : new int[] {R.id.act_save_label, R.id.act_day_label, R.id.act_weather_label}) v.setViewVisibility(label, View.GONE);
         }
+        v.setTextViewText(R.id.act_save_label, c.getString(R.string.widget_save));
+        v.setTextViewText(R.id.act_day_label, c.getString(R.string.widget_day));
+        v.setTextViewText(R.id.act_weather_label, c.getString(R.string.widget_weather));
         boolean signedOut = "signed_out".equals(d.state);
         boolean online = "online".equals(d.state);
         boolean save = !signedOut && d.can.contains("dashboard.save"), day = !signedOut && d.can.contains("dashboard.time"),

@@ -1,14 +1,15 @@
 /*
  * The app's own dialogs, drawn like Gabrielepunk 77 WCP (same colors, borders, rounded cards and buttons, light and
  * dark): the "Photo or file?" bottom sheet asked before every upload, and the stop / restart confirmation of the
- * server widget.
+ * server widget. They take the activity in the site's language (Lang.of), so their texts follow the site.
  */
 package gabrielepunk_77.acp;
 
-import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
 import android.os.Build;
 import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -22,9 +23,9 @@ final class Ui {
     }
 
     /** Asks "Photo or file?"; exactly one of photo, file or cancelled runs (closing it = cancelled). */
-    static void chooseUpload(Activity a, Runnable photo, Runnable file, Runnable cancelled) {
+    static void chooseUpload(Context a, Runnable photo, Runnable file, Runnable cancelled) {
         Dialog d = new Dialog(a, R.style.Sheet);
-        View sheet = a.getLayoutInflater().inflate(R.layout.sheet_upload, null);
+        View sheet = LayoutInflater.from(d.getContext()).inflate(R.layout.sheet_upload, null);
         d.setContentView(sheet);
         Window w = d.getWindow();
         if (w != null) {
@@ -54,9 +55,9 @@ final class Ui {
     }
 
     /** A confirmation card: title, text, Cancel and the action (red when dangerous); done runs when it closes. */
-    static void confirm(Activity a, int icon, String title, String text, String action, boolean danger, Runnable yes, Runnable done) {
+    static void confirm(Context a, int icon, String title, String text, String action, boolean danger, Runnable yes, Runnable done) {
         Dialog d = new Dialog(a, R.style.Card);
-        View card = a.getLayoutInflater().inflate(R.layout.dialog_confirm, null);
+        View card = LayoutInflater.from(d.getContext()).inflate(R.layout.dialog_confirm, null);
         d.setContentView(card);
         Window w = d.getWindow();
         if (w != null) w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

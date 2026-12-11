@@ -7,7 +7,24 @@ The app is a full-screen WebView of the WCP's public address. Nothing of the WCP
 bundled: every page, script and style is loaded from the server each time, so when the
 site changes the app shows the new version without being updated.
 
-Download the APK from the [Releases](../../releases) page.
+Download the APK from the [Releases](../../releases) page. Releases up to v1.8 are marked **Beta** (pre-releases);
+v2.0 is the first stable version.
+
+## Updates, reports and changelog
+
+**The site and the app are updated once a week**, from what users report. In the site (and in the app), the
+**Reports** page lets anyone report a **bug** or suggest an **improvement**, saying whether it is about the **site**
+(WCP) or the **app** (ACP). Reports of users who do not have every permission of the "reports" area wait until
+someone with `reports.review` approves (or rejects) them; who has every permission of that area (the admin, or whoever
+the admin gave all of them) publishes at once, and `reports.delete` deletes any report. At each weekly update the
+open reports are read and handled in this order: **bugs first, then improvements**; each handled report is marked
+done with the version that fixed it. **If there are no reports, nothing is updated that week** (unless the owner asks
+for a change directly). Every change of every version, of the site and of the app, is listed in the **Changelog**
+page (with a link to the app's GitHub release).
+
+The app tells when a newer version can be downloaded (with a button that opens its release page in the phone's
+browser), and an app **more than 3 versions behind** can no longer be used until it is updated: it sends its version
+in its User-Agent (`Gabrielepunk77ACP/<version>`) and the site compares it with the versions in its changelog.
 
 ## Features
 
@@ -23,14 +40,20 @@ Download the APK from the [Releases](../../releases) page.
   and "saved — tap to open it" at the end (since v1.6; before it went to Downloads directly).
 - Home screen widgets (since v1.6, see below).
 - Links to other sites open in their own app (browser, mail...).
-- Error screen, in English and Italian, when the WCP can't be reached.
+- A "site is off" screen when the WCP can't be reached (for example the PC is off after a power cut, or the page
+  has not loaded after 20 seconds), or "no internet" when the phone is offline: the app tries again every few
+  seconds and reopens the site by itself (since v2.0; before, a stopped PC could leave the app hanging).
+- The app's own texts (notifications, widgets, dialogs) follow the language chosen in the site, English or Italian
+  (since v2.0; before, they followed the phone's language).
+- The site calls itself **Gabrielepunk 77 ACP** inside the app, and the profile's device list marks the app's session.
 - Edge to edge: the system bars take the colors of the page (light and dark theme)
   and the page shrinks above the keyboard.
 - Back button: the page first (a cancelable `appback` event on `window`), then the page
   history, then the app goes to the background.
 - Phone notifications, also while the app is closed (since v1.5): new messages and announcements, requests to
   decide, decisions on your requests, and Gabrielepunk 77 coming online after a manual start or restart (not after
-  the automatic ones, like the 03:00 restart). Tapping one opens that chat or page.
+  the automatic ones, like the 03:00 restart). Tapping one opens that chat or page. Their status bar icon is the
+  app's logo (since v2.0).
 
 ## Home screen widgets
 
@@ -43,8 +66,8 @@ launcher reports):
   Stop when it is on (they ask first, saying how many players would be disconnected). 2×2: the buttons show only their
   icons; one row high (2×1 to 4×1): name, state with the players and the main action (Start or Stop); about 1×1: the
   logo and the state pill (this replaces the former Server status widget, removed in v1.8).
-- **Messages** (3×1): sender, unread count and the newest unread message; tapping it opens that chat. Two rows or more:
-  a longer part of the message; about 1×1: the sender's initial with the count.
+- **Messages** (3×1): sender (their profile picture, or their initial), unread count and the newest unread message;
+  tapping it opens that chat. Two rows or more: a longer part of the message; about 1×1: the picture with the count.
 - **Quick actions** (4×1): save the world, make it day, clear the weather. Narrow: icons only; two rows or more: one
   under the other.
 
@@ -58,7 +81,7 @@ say so and open the app. Needs Gabrielepunk 77 WCP v1.5 or newer.
 They need Gabrielepunk 77 WCP v1.4 or newer (v1.5 for "Photo"/"file" in message notifications). No Google services: `NotifyService` keeps one request to the WCP
 open at a time (`Feed`, `GET /api/notifications`, which the WCP holds until there is something new), signed in with
 the app's session. Android requires a small permanent notification while it runs ("Background connection", silent,
-it can be hidden in the system settings). Each kind has its own channel (Messages, Requests, Server, Account), so
+it can be hidden in the system settings): it shows only the app's name, and expanded what it is doing. Each kind has its own channel (Messages, Requests, Server, Account), so
 each can be turned off or made silent in Android's settings.
 
 - After signing in the app asks, once, for the notification permission (Android 13+) and to be left out of battery
@@ -116,6 +139,9 @@ release with the APK attached.
 | `src/gabrielepunk_77/acp/PanelApi.java` | The widgets' actions on the WCP (plain Java) |
 | `src/gabrielepunk_77/acp/ConfirmActivity.java` | Asks before the widget stops or restarts the server |
 | `src/gabrielepunk_77/acp/WidgetRefreshJob.java` | Refreshes the widgets after one of their actions |
+| `src/gabrielepunk_77/acp/Lang.java` | The app's texts in the language chosen in the site |
+| `src/gabrielepunk_77/acp/Ui.java` | The app's dialogs (Photo or File, stop/restart confirmation) |
+| `tools/notify_icon.py` | Makes the notification icon (`res/drawable-*dpi/ic_notify.png`) from the logo |
 | `AndroidManifest.xml` | App declaration and permissions |
 | `res/` | Icon, colors, theme and texts (English and Italian) |
 | `build.sh` | Builds and signs the APK |

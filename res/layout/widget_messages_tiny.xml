@@ -6,6 +6,8 @@
     <FrameLayout android:layout_width="46dp" android:layout_height="46dp" android:layout_gravity="center" android:background="@drawable/w_avatar">
         <TextView android:id="@+id/initial" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
             android:textColor="@color/w_text" android:textSize="17sp" android:fontFamily="sans-serif-medium" android:visibility="gone" />
+        <ImageView android:id="@+id/avatar" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="centerCrop" android:visibility="gone" android:importantForAccessibility="no" />
         <ImageView android:id="@+id/icon" android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center"
             android:src="@drawable/ic_w_message" android:importantForAccessibility="no" />
     </FrameLayout>
