@@ -12,15 +12,16 @@ v2.0 is the first stable version.
 
 ## Updates, reports and changelog
 
-**The site and the app are updated once a week**, from what users report. In the site (and in the app), the
-**Reports** page lets anyone report a **bug** or suggest an **improvement**, saying whether it is about the **site**
-(WCP) or the **app** (ACP). Reports of users who do not have every permission of the "reports" area wait until
-someone with `reports.review` approves (or rejects) them; who has every permission of that area (the admin, or whoever
-the admin gave all of them) publishes at once, and `reports.delete` deletes any report. At each weekly update the
-open reports are read and handled in this order: **bugs first, then improvements**; each handled report is marked
-done with the version that fixed it. **If there are no reports, nothing is updated that week** (unless the owner asks
-for a change directly). Every change of every version, of the site and of the app, is listed in the **Changelog**
-page (with a link to the app's GitHub release).
+**The site and the app are updated when the owner asks for it**, also from what users report. In the site (and in
+the app), the **Reports** page lets anyone report a **bug** or suggest an **improvement**, saying whether it is about
+the **site** (WCP) or the **app** (ACP): that choice is the reporter's guess (this app shows the site, so many "app"
+problems are in the site), so what really needs fixing is checked each time. Reports of users who cannot both approve
+and delete reports wait until someone with `reports.review` approves (or rejects) them; who has `reports.review` and
+`reports.delete` publishes at once, and `reports.delete` deletes any report it can see, also all of them at once.
+Who has `reports.hidden` can send a **hidden** report: only its author and who has `reports.see_hidden` see it.
+Open reports are handled in this order: **bugs first, then improvements**; each handled report is marked done with
+the product (WCP or ACP) and version that fixed it. Every change of every version, of the site and of the app, is
+listed in the **Changelog** page (with a link to the app's GitHub release).
 
 The app tells when a newer version can be downloaded (with a button that opens its release page in the phone's
 browser), and an app **more than 3 versions behind** can no longer be used until it is updated: it sends its version
