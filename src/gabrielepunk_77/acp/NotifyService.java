@@ -529,9 +529,14 @@ public final class NotifyService extends Service {
     }
 
     private void showRequest(Feed.Item it) {
-        String text = "rename".equals(it.what)
-                ? text().getString(R.string.notify_request_rename, it.name, it.newName)
-                : text().getResources().getQuantityString(R.plurals.notify_request_rights, it.count, it.name, it.count);
+        String text;
+        if ("rename".equals(it.what)) {
+            text = text().getString(R.string.notify_request_rename, it.name, it.newName);
+        } else if ("command".equals(it.what)) {
+            text = text().getString(R.string.notify_request_command, it.name, "/" + (it.command != null ? it.command : ""));
+        } else {
+            text = text().getResources().getQuantityString(R.plurals.notify_request_rights, it.count, it.name, it.count);
+        }
         post(CH_REQUESTS, "request:" + it.id, text().getString(R.string.notify_request_title), text, "#/requests",
                 it.t, null);
     }
@@ -539,8 +544,8 @@ public final class NotifyService extends Service {
     private void showDecision(Feed.Item it) {
         boolean approved = "approved".equals(it.state);
         String title = text().getString(approved ? R.string.notify_approved_title : R.string.notify_rejected_title);
-        String text = "rename".equals(it.what) ? text().getString(R.string.notify_decision_rename)
-                : text().getString(R.string.notify_decision_rights);
+        String text = text().getString("rename".equals(it.what) ? R.string.notify_decision_rename
+                : "command".equals(it.what) ? R.string.notify_decision_command : R.string.notify_decision_rights);
         String by = it.byName != null ? text().getString(R.string.notify_decided_by, it.byName) : null;
         post(CH_REQUESTS, "decision:" + it.id, title, text, "#/profile", it.t, by);
     }

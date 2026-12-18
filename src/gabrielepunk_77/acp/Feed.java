@@ -37,8 +37,9 @@ final class Feed {
         String peer;     // message, board: account key of the sender
         String name;     // message, board: sender's name; request: who asks
         String text;     // message, board
-        String what;     // request, decision: "rights" or "rename"
+        String what;     // request, decision: "rights", "rename" or "command"
         String newName;  // request (rename): the name asked for
+        String command;  // request (command): the command to send to the Minecraft server
         String state;    // decision: "approved" or "rejected"
         String byName;   // decision: who decided
         String by;       // server: WCP user who started it (null: started from the computer)
@@ -145,6 +146,7 @@ final class Feed {
             it.text = text(o, "text");
             it.what = text(o, "what");
             it.newName = text(o, "new_name");
+            it.command = text(o, "command");
             it.state = text(o, "state");
             it.byName = text(o, "by_name");
             it.by = text(o, "by");

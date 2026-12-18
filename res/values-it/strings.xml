@@ -33,10 +33,12 @@
         <item quantity="other">%1$s chiede %2$d permessi</item>
     </plurals>
     <string name="notify_request_rename">%1$s chiede di chiamarsi %2$s</string>
+    <string name="notify_request_command">%1$s chiede di inviare %2$s</string>
     <string name="notify_approved_title">Richiesta approvata</string>
     <string name="notify_rejected_title">Richiesta rifiutata</string>
     <string name="notify_decision_rights">La tua richiesta di altri permessi</string>
     <string name="notify_decision_rename">La tua richiesta di un nuovo nome</string>
+    <string name="notify_decision_command">La tua richiesta di inviare un comando</string>
     <string name="notify_decided_by">da %1$s</string>
     <string name="notify_server_title">Gabrielepunk 77 è online</string>
     <string name="notify_server_text">Il server si è avviato: puoi entrare.</string>

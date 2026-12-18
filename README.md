@@ -52,9 +52,9 @@ in its User-Agent (`Gabrielepunk77ACP/<version>`) and the site compares it with 
 - Back button: the page first (a cancelable `appback` event on `window`), then the page
   history, then the app goes to the background.
 - Phone notifications, also while the app is closed (since v1.5): new messages and announcements, requests to
-  decide, decisions on your requests, and Gabrielepunk 77 coming online after a manual start or restart (not after
-  the automatic ones, like the 03:00 restart). Tapping one opens that chat or page. Their status bar icon is the
-  app's logo (since v2.0).
+  decide (since v2.1 also requests to send a command, with the command), decisions on your requests, and
+  Gabrielepunk 77 coming online after a manual start or restart (not after the automatic ones, like the daily
+  restarts). Tapping one opens that chat or page. Their status bar icon is the app's logo (since v2.0).
 
 ## Home screen widgets
 
@@ -79,7 +79,9 @@ say so and open the app. Needs Gabrielepunk 77 WCP v1.5 or newer.
 
 ## Notifications
 
-They need Gabrielepunk 77 WCP v1.4 or newer (v1.5 for "Photo"/"file" in message notifications). No Google services: `NotifyService` keeps one request to the WCP
+They need Gabrielepunk 77 WCP v1.4 or newer (v1.5 for "Photo"/"file" in message notifications, v2.5 for requests
+of commands: the WCP does not send those to older versions of the app, which would show them as requests of
+permissions). No Google services: `NotifyService` keeps one request to the WCP
 open at a time (`Feed`, `GET /api/notifications`, which the WCP holds until there is something new), signed in with
 the app's session. Android requires a small permanent notification while it runs ("Background connection", silent,
 it can be hidden in the system settings): it shows only the app's name, and expanded what it is doing. Each kind has its own channel (Messages, Requests, Server, Account), so
